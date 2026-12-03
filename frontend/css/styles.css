@@ -1,0 +1,630 @@
+
+/* ========================================
+   1. VARIABLES Y CONFIGURACIÓN GENERAL
+======================================== */
+
+:root {
+    --cafe-oscuro: #38251c;
+    --cafe: #674333;
+    --cafe-claro: #90664b;
+    --caramelo: #c58b56;
+    --crema: #f8f3eb;
+    --crema-oscuro: #eee3d5;
+    --blanco: #ffffff;
+    --texto: #342820;
+    --texto-secundario: #786b61;
+    --borde: #e8ddd1;
+    --verde: #52785c;
+
+    --sombra-suave: 0 8px 28px rgba(56, 37, 28, 0.08);
+    --sombra-tarjeta: 0 12px 32px rgba(56, 37, 28, 0.12);
+
+    --radio: 18px;
+    --ancho-maximo: 1180px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background-color: var(--blanco);
+    color: var(--texto);
+    line-height: 1.6;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--caramelo);
+    outline-offset: 4px;
+}
+
+.contenedor {
+    width: min(100% - 40px, var(--ancho-maximo));
+    margin-inline: auto;
+}
+
+.seccion {
+    padding: 90px 0;
+}
+
+/* ========================================
+   2. ENCABEZADO Y NAVEGACIÓN
+======================================== */
+
+.encabezado {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid var(--borde);
+    backdrop-filter: blur(12px);
+}
+
+.encabezado-contenido {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 30px;
+}
+
+.logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--cafe-oscuro);
+    font-size: 1.25rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.logo-icono {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background-color: var(--crema);
+    border-radius: 14px;
+    font-size: 1.6rem;
+}
+
+.navegacion {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.navegacion a {
+    color: var(--texto-secundario);
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.navegacion a:hover {
+    color: var(--caramelo);
+}
+
+/* ========================================
+   3. BOTONES
+======================================== */
+
+.boton {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 46px;
+    padding: 12px 23px;
+    border: 0;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.boton:hover {
+    transform: translateY(-2px);
+}
+
+.boton-principal {
+    background-color: var(--cafe-oscuro);
+    color: var(--blanco);
+    box-shadow: 0 5px 15px rgba(56, 37, 28, 0.12);
+}
+
+.boton-principal:hover {
+    background-color: var(--cafe);
+    box-shadow: var(--sombra-suave);
+}
+
+/* ========================================
+   4. SECCIÓN DE BIENVENIDA
+======================================== */
+
+.hero {
+    overflow: hidden;
+    background:
+        radial-gradient(
+            circle at 85% 25%,
+            rgba(197, 139, 86, 0.18),
+            transparent 32%
+        ),
+        linear-gradient(120deg, var(--crema), #fffaf4);
+}
+
+.hero-contenido {
+    min-height: 510px;
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: center;
+    gap: 60px;
+    padding-block: 65px;
+}
+
+.hero-texto {
+    max-width: 640px;
+}
+
+.etiqueta {
+    margin-bottom: 14px;
+    color: var(--cafe-claro);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+}
+
+.hero h1 {
+    max-width: 650px;
+    margin-bottom: 22px;
+    color: var(--cafe-oscuro);
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    line-height: 1.08;
+    letter-spacing: -2px;
+}
+
+.hero-descripcion {
+    max-width: 540px;
+    margin-bottom: 30px;
+    color: var(--texto-secundario);
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+
+.hero-decoracion {
+    min-height: 330px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(
+            circle,
+            rgba(197, 139, 86, 0.22),
+            transparent 68%
+        ),
+        var(--crema-oscuro);
+    border: 1px solid rgba(103, 67, 51, 0.08);
+    border-radius: 48% 48% 22px 22px;
+    transform: rotate(2deg);
+}
+
+.hero-decoracion span {
+    font-size: clamp(6rem, 12vw, 10rem);
+    filter: drop-shadow(0 12px 10px rgba(56, 37, 28, 0.12));
+    transform: rotate(-2deg);
+}
+
+.hero-decoracion p {
+    margin-top: 8px;
+    color: var(--cafe);
+    font-size: 1rem;
+    font-weight: 700;
+    transform: rotate(-2deg);
+}
+
+/* ========================================
+   5. ENCABEZADO DE LAS SECCIONES
+======================================== */
+
+.seccion-encabezado {
+    margin-bottom: 36px;
+    text-align: center;
+}
+
+.seccion-encabezado h2,
+.nosotros h2 {
+    margin-bottom: 12px;
+    color: var(--cafe-oscuro);
+    font-size: clamp(1.9rem, 3vw, 2.8rem);
+    line-height: 1.2;
+}
+
+.seccion-encabezado > p:last-child {
+    color: var(--texto-secundario);
+}
+
+/* ========================================
+   6. FILTROS DEL CATÁLOGO
+======================================== */
+
+.catalogo {
+    background-color: var(--blanco);
+}
+
+.filtros {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 35px;
+}
+
+.filtro {
+    padding: 10px 21px;
+    border: 1px solid var(--borde);
+    border-radius: 30px;
+    background-color: var(--blanco);
+    color: var(--texto-secundario);
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.filtro:hover {
+    border-color: var(--cafe);
+    color: var(--cafe);
+}
+
+.filtro.activo {
+    border-color: var(--cafe-oscuro);
+    background-color: var(--cafe-oscuro);
+    color: var(--blanco);
+}
+
+/* ========================================
+   7. ESTADO DEL CATÁLOGO
+======================================== */
+
+.estado-catalogo {
+    margin: 18px 0;
+    color: var(--texto-secundario);
+    text-align: center;
+}
+
+.estado-catalogo:empty {
+    display: none;
+}
+
+/* ========================================
+   8. CUADRÍCULA DE PRODUCTOS
+======================================== */
+
+.productos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+    align-items: stretch;
+}
+
+/* Las tarjetas se crearán desde JavaScript */
+
+.producto-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background-color: var(--blanco);
+    box-shadow: var(--sombra-suave);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.producto-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--sombra-tarjeta);
+}
+
+.producto-imagen {
+    min-height: 180px;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(
+            circle at center,
+            #fffaf4,
+            var(--crema-oscuro)
+        );
+    color: var(--cafe);
+    font-size: 4.5rem;
+}
+
+.producto-contenido {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 22px;
+}
+
+.producto-categoria {
+    padding: 5px 11px;
+    border-radius: 20px;
+    background-color: var(--crema);
+    color: var(--cafe);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.producto-nombre {
+    color: var(--cafe-oscuro);
+    font-size: 1.2rem;
+    line-height: 1.35;
+}
+
+.producto-descripcion {
+    color: var(--texto-secundario);
+    font-size: 0.92rem;
+}
+
+.producto-pie {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 10px;
+}
+
+.producto-precio {
+    color: var(--cafe-oscuro);
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.producto-disponibilidad {
+    color: var(--verde);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.producto-no-disponible {
+    color: #a13b32;
+}
+
+/* ========================================
+   9. SECCIÓN NOSOTROS
+======================================== */
+
+.nosotros {
+    background-color: var(--crema);
+}
+
+.nosotros-contenido {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 60px;
+}
+
+.nosotros h2 {
+    max-width: 480px;
+    margin-bottom: 0;
+}
+
+.nosotros-contenido > p {
+    color: var(--texto-secundario);
+    font-size: 1.05rem;
+    line-height: 1.9;
+}
+
+/* ========================================
+   10. PIE DE PÁGINA
+======================================== */
+
+.pie-pagina {
+    padding: 28px 0;
+    background-color: var(--cafe-oscuro);
+    color: var(--crema-oscuro);
+}
+
+.pie-contenido {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.pie-contenido p {
+    font-size: 0.88rem;
+}
+
+/* ========================================
+   11. ESTADOS DE CARGA Y MENSAJES
+======================================== */
+
+.mensaje-catalogo {
+    grid-column: 1 / -1;
+    padding: 35px 20px;
+    border: 1px dashed var(--borde);
+    border-radius: var(--radio);
+    color: var(--texto-secundario);
+    text-align: center;
+}
+
+.cargando {
+    opacity: 0.65;
+}
+
+/* ========================================
+   12. DISEÑO RESPONSIVE: TABLET
+======================================== */
+
+@media (max-width: 900px) {
+    .hero-contenido {
+        grid-template-columns: 1fr 0.75fr;
+        gap: 30px;
+    }
+
+    .hero-decoracion {
+        min-height: 280px;
+    }
+
+    .productos-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nosotros-contenido {
+        gap: 30px;
+    }
+}
+
+/* ========================================
+   13. DISEÑO RESPONSIVE: CELULARES
+======================================== */
+
+@media (max-width: 600px) {
+    .contenedor {
+        width: min(100% - 28px, var(--ancho-maximo));
+    }
+
+    .seccion {
+        padding: 60px 0;
+    }
+
+    .encabezado-contenido {
+        min-height: 72px;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-block: 12px;
+    }
+
+    .logo {
+        font-size: 1.05rem;
+    }
+
+    .logo-icono {
+        width: 38px;
+        height: 38px;
+        font-size: 1.35rem;
+    }
+
+    .navegacion {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 25px;
+    }
+
+    .navegacion a {
+        font-size: 0.88rem;
+    }
+
+    .encabezado-contenido > .boton {
+        min-height: 40px;
+        padding: 9px 14px;
+        font-size: 0.88rem;
+    }
+
+    .hero-contenido {
+        grid-template-columns: 1fr;
+        gap: 35px;
+        padding-block: 55px;
+    }
+
+    .hero h1 {
+        font-size: clamp(2.3rem, 10vw, 3.3rem);
+        letter-spacing: -1px;
+    }
+
+    .hero-descripcion {
+        font-size: 1rem;
+    }
+
+    .hero-decoracion {
+        min-height: 230px;
+        border-radius: 35% 35% 20px 20px;
+    }
+
+    .hero-decoracion span {
+        font-size: 6rem;
+    }
+
+    .seccion-encabezado {
+        margin-bottom: 28px;
+    }
+
+    .filtros {
+        gap: 8px;
+    }
+
+    .filtro {
+        padding: 9px 15px;
+        font-size: 0.85rem;
+    }
+
+    .productos-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .producto-imagen {
+        min-height: 150px;
+    }
+
+    .producto-contenido {
+        padding: 19px;
+    }
+
+    .nosotros-contenido {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .pie-contenido {
+        flex-direction: column;
+        text-align: center;
+        gap: 8px;
+    }
+}
+
+/* ========================================
+   14. ACCESIBILIDAD: MOVIMIENTO REDUCIDO
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

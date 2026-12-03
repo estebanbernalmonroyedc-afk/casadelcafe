@@ -1,0 +1,178 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="description"
+        content="Casa del Café: disfruta de café, bebidas y postres preparados para ti."
+    >
+
+    <title>Casa del Café | Tu momento favorito</title>
+
+    <!-- Hoja de estilos -->
+    <link rel="stylesheet" href="css/styles.css">
+
+    <!-- JavaScript de la aplicación -->
+    <script src="js/app.js" defer></script>
+</head>
+
+<body>
+    <!-- Encabezado principal -->
+    <header class="encabezado">
+        <div class="contenedor encabezado-contenido">
+
+            <a href="#" class="logo" aria-label="Casa del Café, inicio">
+                <span class="logo-icono" aria-hidden="true">☕</span>
+                <span>Casa del Café</span>
+            </a>
+
+            <nav class="navegacion" aria-label="Navegación principal">
+                <a href="#inicio">Inicio</a>
+                <a href="#catalogo">Menú</a>
+                <a href="#nosotros">Nosotros</a>
+            </nav>
+
+            <a href="#catalogo" class="boton boton-principal">
+                Ver menú
+            </a>
+
+        </div>
+    </header>
+
+    <main>
+        <!-- Sección de bienvenida -->
+        <section class="hero" id="inicio">
+            <div class="contenedor hero-contenido">
+
+                <div class="hero-texto">
+                    <p class="etiqueta">TU MOMENTO FAVORITO</p>
+
+                    <h1>Un buen café hace especial cualquier día.</h1>
+
+                    <p class="hero-descripcion">
+                        Descubre nuestras bebidas, disfruta de algo dulce
+                        y convierte una pausa en tu momento favorito.
+                    </p>
+
+                    <a href="#catalogo" class="boton boton-principal">
+                        Explorar menú
+                    </a>
+                </div>
+
+                <div class="hero-decoracion" aria-hidden="true">
+                    <span>☕</span>
+                    <p>Hecho para disfrutar</p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Catálogo de productos -->
+        <section class="catalogo seccion" id="catalogo">
+            <div class="contenedor">
+
+                <div class="seccion-encabezado">
+                    <p class="etiqueta">NUESTRO MENÚ</p>
+                    <h2>Encuentra tu favorito</h2>
+                    <p>
+                        Explora las opciones disponibles en Casa del Café.
+                    </p>
+                </div>
+
+                <!-- Filtros por categoría -->
+                <div
+                    class="filtros"
+                    id="filtros-categorias"
+                    aria-label="Filtrar productos por categoría"
+                >
+                    <button
+                        type="button"
+                        class="filtro activo"
+                        data-categoria="todos"
+                        aria-pressed="true"
+                    >
+                        Todos
+                    </button>
+
+                    <button
+                        type="button"
+                        class="filtro"
+                        data-categoria="Bebidas"
+                        aria-pressed="false"
+                    >
+                        Bebidas
+                    </button>
+
+                    <button
+                        type="button"
+                        class="filtro"
+                        data-categoria="Postres"
+                        aria-pressed="false"
+                    >
+                        Postres
+                    </button>
+
+                    <button
+                        type="button"
+                        class="filtro"
+                        data-categoria="Galletas"
+                        aria-pressed="false"
+                    >
+                        Galletas
+                    </button>
+                </div>
+
+                <!-- Mensajes de carga y errores -->
+                <p
+                    id="estado-catalogo"
+                    class="estado-catalogo"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Los productos aparecerán aquí cuando se conecte el catálogo.
+                </p>
+
+                <!-- JavaScript insertará aquí los productos de MySQL -->
+                <div
+                    class="productos-grid"
+                    id="lista-productos"
+                    aria-label="Productos del catálogo"
+                >
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Información del establecimiento -->
+        <section class="nosotros seccion" id="nosotros">
+            <div class="contenedor nosotros-contenido">
+                <div>
+                    <p class="etiqueta">NUESTRA ESENCIA</p>
+                    <h2>Más que café, un momento para ti.</h2>
+                </div>
+
+                <p>
+                    En Casa del Café queremos ofrecerte un lugar para
+                    disfrutar de tus bebidas y acompañamientos favoritos,
+                    con un servicio organizado y una experiencia agradable.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="pie-pagina">
+        <div class="contenedor pie-contenido">
+            <p>
+                &copy; <span id="anio-actual">2026</span> Casa del Café.
+                Todos los derechos reservados.
+            </p>
+
+            <p>Un momento especial en cada taza.</p>
+        </div>
+    </footer>
+</body>
+</html>
