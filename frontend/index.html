@@ -144,6 +144,57 @@
                 </div>
 
             </div>
+
+            <!-- Carrito de compras -->
+<section class="carrito-panel" id="carrito">
+
+    <div class="carrito-cabecera">
+        <p class="etiqueta">TU PEDIDO</p>
+        <h2>Carrito de compras</h2>
+        <p>Revisa los productos que deseas comprar.</p>
+    </div>
+
+    <!-- Mensaje cuando el carrito está vacío -->
+    <p id="carrito-vacio" class="carrito-vacio">
+        Todavía no has agregado productos.
+    </p>
+
+    <!-- Productos seleccionados -->
+    <div id="lista-carrito" class="carrito-lista"></div>
+
+    <!-- Resumen de la compra -->
+    <div class="carrito-resumen">
+
+        <div class="carrito-resumen-linea">
+            <span>Subtotal</span>
+            <strong id="carrito-subtotal">$0</strong>
+        </div>
+
+        <div class="carrito-resumen-linea">
+            <span>Descuento (15%)</span>
+            <strong id="carrito-descuento">$0</strong>
+        </div>
+
+        <div class="carrito-resumen-linea carrito-total">
+            <span>Total</span>
+            <strong id="carrito-total">$0</strong>
+        </div>
+
+        <button
+            type="button"
+            id="btn-registrar-venta"
+            class="boton boton-principal"
+            disabled
+        >
+            Registrar venta
+        </button>
+
+        <p id="estado-venta" role="status" aria-live="polite"></p>
+
+    </div>
+
+</section>
+
         </section>
 
         <!-- Información del establecimiento -->

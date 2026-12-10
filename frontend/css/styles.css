@@ -628,3 +628,143 @@ a:focus-visible {
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* ==========================================
+   CARRITO DE COMPRAS
+========================================== */
+
+.carrito-panel {
+    margin-top: 50px;
+    padding: 30px;
+    background-color: #fffaf4;
+    border: 1px solid #eadbca;
+    border-radius: 16px;
+}
+
+.carrito-cabecera {
+    margin-bottom: 25px;
+}
+
+.carrito-cabecera h2 {
+    margin-bottom: 10px;
+}
+
+.carrito-vacio {
+    padding: 25px;
+    text-align: center;
+    color: #806e5c;
+    background-color: #f5ede4;
+    border-radius: 10px;
+}
+
+.carrito-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 0;
+    border-bottom: 1px solid #eadbca;
+}
+
+.carrito-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.carrito-item-info strong {
+    color: #493326;
+}
+
+.carrito-item-info span {
+    color: #806e5c;
+    font-size: 14px;
+}
+
+.carrito-controles {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.carrito-accion {
+    padding: 7px 11px;
+    border: 1px solid #d6c2ad;
+    border-radius: 7px;
+    background-color: white;
+    color: #493326;
+    cursor: pointer;
+}
+
+.carrito-accion:hover {
+    background-color: #f0e3d5;
+}
+
+.carrito-cantidad {
+    min-width: 20px;
+    text-align: center;
+    font-weight: bold;
+}
+
+.carrito-resumen {
+    max-width: 420px;
+    margin: 30px 0 0 auto;
+}
+
+.carrito-resumen-linea {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 10px 0;
+    color: #665343;
+}
+
+.carrito-total {
+    margin-top: 10px;
+    padding-top: 18px;
+    border-top: 1px solid #d6c2ad;
+    color: #493326;
+    font-size: 20px;
+}
+
+.carrito-resumen #btn-registrar-venta {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.carrito-resumen #btn-registrar-venta:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#estado-venta {
+    margin-top: 15px;
+    line-height: 1.5;
+}
+
+.boton-agregar {
+    width: 100%;
+    margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+
+    .carrito-panel {
+        padding: 18px;
+    }
+
+    .carrito-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .carrito-controles {
+        flex-wrap: wrap;
+    }
+
+    .carrito-resumen {
+        max-width: 100%;
+    }
+}
