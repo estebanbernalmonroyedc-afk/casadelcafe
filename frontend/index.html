@@ -154,6 +154,58 @@
         <p>Revisa los productos que deseas comprar.</p>
     </div>
 
+
+<!-- Identificación y registro del cliente -->
+<div class="cliente-panel">
+
+    <h3>Datos del cliente</h3>
+
+    <label for="cliente-select">
+        Seleccionar cliente para esta venta
+    </label>
+
+    <select id="cliente-select">
+        <option value="">Cliente sin registrar</option>
+    </select>
+
+    <div class="registro-cliente">
+        <h4>Registrar un nuevo cliente</h4>
+
+        <form id="form-cliente">
+
+            <label for="nombre-cliente">
+                Nombre del cliente
+            </label>
+
+            <div class="cliente-formulario">
+                <input
+                    type="text"
+                    id="nombre-cliente"
+                    maxlength="150"
+                    placeholder="Escribe el nombre del cliente"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="boton boton-principal"
+                >
+                    Registrar cliente
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <p
+        id="estado-cliente"
+        role="status"
+        aria-live="polite"
+    ></p>
+
+</div>
+
+
     <!-- Mensaje cuando el carrito está vacío -->
     <p id="carrito-vacio" class="carrito-vacio">
         Todavía no has agregado productos.

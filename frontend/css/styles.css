@@ -768,3 +768,76 @@ a:focus-visible {
         max-width: 100%;
     }
 }
+
+
+/* ==========================================
+   REGISTRO Y SELECCION DE CLIENTES
+========================================== */
+
+.cliente-panel {
+    margin: 25px 0;
+    padding: 22px;
+    background-color: #f5ede4;
+    border-radius: 12px;
+}
+
+.cliente-panel h3 {
+    margin-bottom: 18px;
+    color: #493326;
+}
+
+.cliente-panel label {
+    display: block;
+    margin-bottom: 8px;
+    color: #665343;
+    font-weight: 600;
+}
+
+.cliente-panel select,
+.cliente-panel input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d6c2ad;
+    border-radius: 7px;
+    background-color: white;
+    color: #493326;
+    font-size: 15px;
+}
+
+.registro-cliente {
+    margin-top: 22px;
+}
+
+.registro-cliente h4 {
+    margin-bottom: 12px;
+    color: #493326;
+}
+
+.cliente-formulario {
+    display: flex;
+    gap: 12px;
+}
+
+.cliente-formulario input {
+    flex: 1;
+    min-width: 0;
+}
+
+.cliente-formulario button {
+    white-space: nowrap;
+}
+
+#estado-cliente {
+    margin-top: 12px;
+    color: #665343;
+}
+
+@media (max-width: 600px) {
+    .cliente-formulario {
+        flex-direction: column;
+    }
+
+    .cliente-formulario button {
+        width: 100%;
+    }
+}
