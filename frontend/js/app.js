@@ -1,3 +1,4 @@
+
 /* ==========================================
    CASA DEL CAFE - FRONTEND
 ========================================== */
@@ -21,16 +22,17 @@ const formatoPrecio = new Intl.NumberFormat('es-CO', {
     maximumFractionDigits: 0
 });
 
+// Precio del combo en centavos: $12.000
+const PRECIO_COMBO_CENTAVOS = 1200000;
+
 // ==========================================
 // ELEMENTOS DEL HTML
 // ==========================================
 
-// Catálogo
 const listaProductos = document.getElementById('lista-productos');
 const estadoCatalogo = document.getElementById('estado-catalogo');
 const filtrosCategorias = document.getElementById('filtros-categorias');
 
-// Carrito
 const listaCarrito = document.getElementById('lista-carrito');
 const carritoVacio = document.getElementById('carrito-vacio');
 const subtotalCarrito = document.getElementById('carrito-subtotal');
@@ -40,12 +42,24 @@ const totalCarrito = document.getElementById('carrito-total');
 const botonRegistrar = document.getElementById('btn-registrar-venta');
 const estadoVenta = document.getElementById('estado-venta');
 
-// Clientes
 const clienteSelect = document.getElementById('cliente-select');
 const formularioCliente = document.getElementById('form-cliente');
 const nombreCliente = document.getElementById('nombre-cliente');
 const estadoCliente = document.getElementById('estado-cliente');
 
+// ==========================================
+// DIVISIÓN DE LA CUENTA
+// ==========================================
+
+const numeroPersonas = document.getElementById('numero-personas');
+const resultadoDivision = document.getElementById('resultado-division');
+
+const formatoDivision = new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+});
 
 // ==========================================
 // INICIAR APLICACION
@@ -54,8 +68,6 @@ const estadoCliente = document.getElementById('estado-cliente');
 document.addEventListener('DOMContentLoaded', iniciarAplicacion);
 
 function iniciarAplicacion() {
-
-    // Comprobar los elementos principales
     const elementosNecesarios = [
         listaProductos,
         estadoCatalogo,
@@ -70,20 +82,17 @@ function iniciarAplicacion() {
     ];
 
     if (elementosNecesarios.some(elemento => !elemento)) {
-
         console.error(
             'Faltan elementos del HTML. Revisa el catálogo y el carrito.'
         );
-
         return;
     }
 
-    // Configurar funcionalidades
     configurarFiltros();
     configurarCarrito();
     configurarRegistroVenta();
+    configurarDivisionCuenta();
 
-    // Configurar módulo de clientes
     const elementosClientes = [
         clienteSelect,
         formularioCliente,
@@ -91,38 +100,28 @@ function iniciarAplicacion() {
         estadoCliente
     ];
 
-    const moduloClientesDisponible =
-        elementosClientes.every(elemento => elemento !== null);
-
-    if (moduloClientesDisponible) {
-
+    if (elementosClientes.every(elemento => elemento !== null)) {
         configurarClientes();
         cargarClientes();
-
     } else {
-
         console.warn(
             'El formulario de clientes no está completo en el HTML.'
         );
     }
 
-    // Cargar información
     cargarProductos();
     actualizarAnio();
     actualizarCarrito();
 }
-
 
 // ==========================================
 // CONSULTAR PRODUCTOS EN MYSQL
 // ==========================================
 
 async function cargarProductos() {
-
     estadoCatalogo.textContent = 'Cargando productos...';
 
     try {
-
         const respuesta = await fetch(API_PRODUCTOS);
 
         if (!respuesta.ok) {
@@ -136,11 +135,8 @@ async function cargarProductos() {
         }
 
         productos = datos;
-
         mostrarProductos();
-
     } catch (error) {
-
         console.error('Error cargando productos:', error);
 
         estadoCatalogo.textContent =
@@ -148,15 +144,12 @@ async function cargarProductos() {
     }
 }
 
-
 // ==========================================
 // MOSTRAR PRODUCTOS
 // ==========================================
 
 function mostrarProductos() {
-
     const productosFiltrados = productos.filter(producto => {
-
         const disponible =
             producto.disponible === undefined ||
             producto.disponible === true ||
@@ -175,10 +168,8 @@ function mostrarProductos() {
     listaProductos.replaceChildren();
 
     if (productosFiltrados.length === 0) {
-
         estadoCatalogo.textContent =
             'No hay productos disponibles en esta categoría.';
-
         return;
     }
 
@@ -186,12 +177,9 @@ function mostrarProductos() {
         `${productosFiltrados.length} productos disponibles`;
 
     productosFiltrados.forEach(producto => {
-
-        // Crear tarjeta
         const tarjeta = document.createElement('article');
         tarjeta.classList.add('producto-card');
 
-        // Iconos por categoría
         const iconos = {
             bebidas: '☕',
             postres: '🍰',
@@ -203,46 +191,34 @@ function mostrarProductos() {
 
         const imagen = document.createElement('div');
         imagen.classList.add('producto-icono');
+        imagen.textContent = iconos[categoriaProducto] || '🥐';
 
-        imagen.textContent =
-            iconos[categoriaProducto] || '🥐';
-
-        // Nombre
         const nombre = document.createElement('h3');
         nombre.classList.add('producto-nombre');
         nombre.textContent = producto.nombre;
 
-        // Categoría
         const categoria = document.createElement('span');
         categoria.classList.add('producto-categoria');
-        categoria.textContent = producto.categoria;
+        categoria.textContent = producto.categoria || '';
 
-        // Descripción
         const descripcion = document.createElement('p');
         descripcion.classList.add('producto-descripcion');
-
         descripcion.textContent =
             producto.descripcion ||
             'Un producto preparado para disfrutar.';
 
-        // Precio
         const precio = document.createElement('p');
         precio.classList.add('producto-precio');
-
         precio.textContent =
             formatoPrecio.format(Number(producto.precio));
 
-        // Botón agregar
         const botonAgregar = document.createElement('button');
-
         botonAgregar.type = 'button';
         botonAgregar.className =
             'boton boton-principal boton-agregar';
-
         botonAgregar.dataset.productoId = producto.id;
         botonAgregar.textContent = 'Agregar al carrito';
 
-        // Construir tarjeta
         tarjeta.append(
             imagen,
             categoria,
@@ -256,15 +232,12 @@ function mostrarProductos() {
     });
 }
 
-
 // ==========================================
 // FILTRAR POR CATEGORIA
 // ==========================================
 
 function configurarFiltros() {
-
     filtrosCategorias.addEventListener('click', evento => {
-
         const boton = evento.target.closest(
             'button[data-categoria]'
         );
@@ -278,66 +251,51 @@ function configurarFiltros() {
         );
 
         botones.forEach(botonFiltro => {
-
             const activo =
                 botonFiltro.dataset.categoria === categoriaActual;
 
             botonFiltro.classList.toggle('activo', activo);
-
-            botonFiltro.setAttribute(
-                'aria-pressed',
-                String(activo)
-            );
+            botonFiltro.setAttribute('aria-pressed', String(activo));
         });
 
         mostrarProductos();
     });
 }
 
-
 // ==========================================
 // CONFIGURAR EL CARRITO
 // ==========================================
 
 function configurarCarrito() {
-
-    // Escuchar botones para agregar productos
     listaProductos.addEventListener('click', evento => {
-
         const boton = evento.target.closest(
             'button[data-producto-id]'
         );
 
         if (!boton) return;
 
-        const productoId = Number(boton.dataset.productoId);
-
-        agregarAlCarrito(productoId);
+        agregarAlCarrito(Number(boton.dataset.productoId));
     });
 
-    // Escuchar botones de cantidades del carrito
     listaCarrito.addEventListener('click', evento => {
-
         const boton = evento.target.closest(
             'button[data-accion]'
         );
 
         if (!boton) return;
 
-        const productoId = Number(boton.dataset.productoId);
-        const accion = boton.dataset.accion;
-
-        modificarCantidad(productoId, accion);
+        modificarCantidad(
+            Number(boton.dataset.productoId),
+            boton.dataset.accion
+        );
     });
 }
-
 
 // ==========================================
 // AGREGAR PRODUCTOS AL CARRITO
 // ==========================================
 
 function agregarAlCarrito(productoId) {
-
     const producto = productos.find(
         item => Number(item.id) === productoId
     );
@@ -349,36 +307,28 @@ function agregarAlCarrito(productoId) {
     );
 
     if (elemento) {
-
         if (elemento.cantidad >= 1000) {
-
             mostrarEstadoVenta('Cantidad máxima alcanzada.');
-
             return;
         }
 
         elemento.cantidad++;
-
     } else {
-
         carrito.push({
-            producto: producto,
+            producto,
             cantidad: 1
         });
     }
 
     estadoVenta.textContent = '';
-
     actualizarCarrito();
 }
-
 
 // ==========================================
 // MODIFICAR CANTIDADES
 // ==========================================
 
 function modificarCantidad(productoId, accion) {
-
     if (ventaEnProceso) return;
 
     const elemento = carrito.find(
@@ -388,18 +338,15 @@ function modificarCantidad(productoId, accion) {
     if (!elemento) return;
 
     if (accion === 'sumar') {
-
         if (elemento.cantidad < 1000) {
             elemento.cantidad++;
         }
     }
 
     if (accion === 'restar') {
-
         elemento.cantidad--;
 
         if (elemento.cantidad <= 0) {
-
             carrito = carrito.filter(
                 item => Number(item.producto.id) !== productoId
             );
@@ -407,7 +354,6 @@ function modificarCantidad(productoId, accion) {
     }
 
     if (accion === 'eliminar') {
-
         carrito = carrito.filter(
             item => Number(item.producto.id) !== productoId
         );
@@ -416,82 +362,140 @@ function modificarCantidad(productoId, accion) {
     actualizarCarrito();
 }
 
-
 // ==========================================
-// CALCULAR SUBTOTAL Y DESCUENTO DE GALLETAS
+// CALCULAR DESCUENTO DE COMBOS
 // ==========================================
 
-function calcularTotales() {
+function calcularDescuentoCombo() {
+    const bebidas = [];
+    const postres = [];
 
-    let subtotalCentavos = 0;
-
-    let incluyeGalleta = false;
-    let incluyeOtroProducto = false;
-
+    // Expandir las cantidades para considerar cada unidad.
     carrito.forEach(item => {
+        const categoria =
+            String(item.producto.categoria || '').toLowerCase();
 
         const precioCentavos = Math.round(
             Number(item.producto.precio) * 100
         );
 
-        subtotalCentavos +=
-            precioCentavos * item.cantidad;
+        for (let i = 0; i < item.cantidad; i++) {
+            if (categoria === 'bebidas') {
+                bebidas.push(precioCentavos);
+            }
+
+            if (categoria === 'postres') {
+                postres.push(precioCentavos);
+            }
+        }
+    });
+
+    // Ordenar de mayor a menor para evaluar las parejas más caras.
+    bebidas.sort((a, b) => b - a);
+    postres.sort((a, b) => b - a);
+
+    const cantidadCombos = Math.min(
+        bebidas.length,
+        postres.length
+    );
+
+    let descuentoCentavos = 0;
+
+    for (let i = 0; i < cantidadCombos; i++) {
+        const precioNormalCombo = bebidas[i] + postres[i];
+
+        // Si el precio normal es menor o igual a $12.000,
+        // no se aplica descuento a esa pareja.
+        if (precioNormalCombo > PRECIO_COMBO_CENTAVOS) {
+            descuentoCentavos +=
+                precioNormalCombo - PRECIO_COMBO_CENTAVOS;
+        }
+    }
+
+    return descuentoCentavos;
+}
+
+// ==========================================
+// CALCULAR SUBTOTAL Y DESCUENTOS
+// ==========================================
+
+function calcularTotales() {
+    let subtotalCentavos = 0;
+    let incluyeGalleta = false;
+    let incluyeOtroProducto = false;
+
+    carrito.forEach(item => {
+        const precioCentavos = Math.round(
+            Number(item.producto.precio) * 100
+        );
+
+        subtotalCentavos += precioCentavos * item.cantidad;
 
         const categoria =
             String(item.producto.categoria || '').toLowerCase();
 
         if (categoria === 'galletas') {
-
             incluyeGalleta = true;
-
         } else {
-
             incluyeOtroProducto = true;
         }
     });
 
-    // Aplicar promoción de la galleta
-    const aplicaDescuento =
+    // Primero se calcula el descuento de combos.
+    const descuentoComboCentavos = calcularDescuentoCombo();
+
+    // Promoción de galletas: el subtotal debe superar $30.000,
+    // debe haber una galleta y también otro tipo de producto.
+    const aplicaDescuentoGalleta =
         subtotalCentavos > 3000000 &&
         incluyeGalleta &&
         incluyeOtroProducto;
 
-    const descuentoCentavos = aplicaDescuento
-        ? Math.round(subtotalCentavos * 0.15)
+    // El descuento de galletas se calcula sobre el subtotal
+    // después de descontar los combos.
+    const baseGalletaCentavos = Math.max(
+        0,
+        subtotalCentavos - descuentoComboCentavos
+    );
+
+    const descuentoGalletaCentavos = aplicaDescuentoGalleta
+        ? Math.round(baseGalletaCentavos * 0.15)
         : 0;
 
-    const totalCentavos =
-        subtotalCentavos - descuentoCentavos;
+    const descuentoTotalCentavos =
+        descuentoComboCentavos + descuentoGalletaCentavos;
+
+    const totalCentavos = Math.max(
+        0,
+        subtotalCentavos - descuentoTotalCentavos
+    );
 
     return {
         subtotalCentavos,
-        descuentoCentavos,
+        descuentoComboCentavos,
+        descuentoGalletaCentavos,
+        descuentoTotalCentavos,
         totalCentavos
     };
 }
-
 
 // ==========================================
 // MOSTRAR EL CARRITO
 // ==========================================
 
 function actualizarCarrito() {
-
     listaCarrito.replaceChildren();
 
     const carritoEstaVacio = carrito.length === 0;
-
     carritoVacio.hidden = !carritoEstaVacio;
 
     botonRegistrar.disabled =
         carritoEstaVacio || ventaEnProceso;
 
     carrito.forEach(item => {
-
         const fila = document.createElement('div');
         fila.className = 'carrito-item';
 
-        // Información del producto
         const informacion = document.createElement('div');
         informacion.className = 'carrito-item-info';
 
@@ -499,14 +503,11 @@ function actualizarCarrito() {
         nombre.textContent = item.producto.nombre;
 
         const precio = document.createElement('span');
-
         precio.textContent =
-            formatoPrecio.format(Number(item.producto.precio)) +
-            ' por unidad';
+            `${formatoPrecio.format(Number(item.producto.precio))} por unidad`;
 
         informacion.append(nombre, precio);
 
-        // Controles de cantidad
         const controles = document.createElement('div');
         controles.className = 'carrito-controles';
 
@@ -540,36 +541,40 @@ function actualizarCarrito() {
         );
 
         fila.append(informacion, controles);
-
         listaCarrito.appendChild(fila);
     });
 
-    // Actualizar resumen
     const totales = calcularTotales();
 
     subtotalCarrito.textContent =
         formatoPrecio.format(totales.subtotalCentavos / 100);
 
+    // Mostrar todos los descuentos en una sola línea.
+    // Así no necesitamos modificar el HTML.
+    const descuentosTexto = [
+        `Combo: ${formatoPrecio.format(totales.descuentoComboCentavos / 100)}`,
+        `Promoción de galletas (15%): ${formatoPrecio.format(totales.descuentoGalletaCentavos / 100)}`
+    ].join(' | ');
+
     descuentoCarrito.textContent =
-        formatoPrecio.format(totales.descuentoCentavos / 100);
+        `${formatoPrecio.format(totales.descuentoTotalCentavos / 100)} (${descuentosTexto})`;
 
     totalCarrito.textContent =
         formatoPrecio.format(totales.totalCentavos / 100);
-}
 
+    actualizarDivisionCuenta();
+}
 
 // ==========================================
 // CREAR BOTONES DEL CARRITO
 // ==========================================
 
 function crearBotonCantidad(texto, accion, productoId) {
-
     const boton = document.createElement('button');
 
     boton.type = 'button';
     boton.className = 'carrito-accion';
     boton.textContent = texto;
-
     boton.dataset.accion = accion;
     boton.dataset.productoId = productoId;
 
@@ -581,25 +586,16 @@ function crearBotonCantidad(texto, accion, productoId) {
     return boton;
 }
 
-
 // ==========================================
 // REGISTRAR VENTA EN MYSQL
 // ==========================================
 
 function configurarRegistroVenta() {
-
-    botonRegistrar.addEventListener(
-        'click',
-        registrarVenta
-    );
+    botonRegistrar.addEventListener('click', registrarVenta);
 }
 
-
 async function registrarVenta() {
-
-    if (carrito.length === 0 || ventaEnProceso) {
-        return;
-    }
+    if (carrito.length === 0 || ventaEnProceso) return;
 
     ventaEnProceso = true;
 
@@ -608,30 +604,21 @@ async function registrarVenta() {
 
     mostrarEstadoVenta('Guardando la venta...');
 
-    // Preparar productos para enviar al backend
     const items = carrito.map(item => ({
-
         producto_id: Number(item.producto.id),
         cantidad: item.cantidad
-
     }));
 
-    // Obtener el cliente seleccionado
     const clienteId = clienteSelect && clienteSelect.value
         ? Number(clienteSelect.value)
         : null;
 
     try {
-
         const respuesta = await fetch(API_VENTAS, {
-
             method: 'POST',
-
             headers: {
                 'Content-Type': 'application/json'
             },
-
-            // Enviar productos y cliente al backend
             body: JSON.stringify({
                 items,
                 cliente_id: clienteId
@@ -641,104 +628,87 @@ async function registrarVenta() {
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-
             throw new Error(
-                resultado.error ||
-                'No se pudo registrar la venta'
+                resultado.error || 'No se pudo registrar la venta'
             );
         }
 
         if (!resultado.venta) {
-            throw new Error('El servidor no devolvió los datos de la venta.');
+            throw new Error(
+                'El servidor no devolvió los datos de la venta.'
+            );
         }
 
-        // Obtener descuentos calculados por el backend
+        const venta = resultado.venta;
+
+        const descuentoCombo =
+            Number(venta.descuento_combo || 0);
+
         const descuentoGalleta =
-            Number(resultado.venta.descuento_galleta || 0);
+            Number(venta.descuento_galleta || 0);
 
         const descuentoFidelizacion =
-            Number(resultado.venta.descuento_fidelizacion || 0);
+            Number(venta.descuento_fidelizacion || 0);
 
-        const totalVenta =
-            Number(resultado.venta.total);
-
-        // Preparar mensaje de confirmación
         let mensaje =
-            `¡Venta #${resultado.venta.id} registrada correctamente! ` +
+            `¡Venta #${venta.id} registrada correctamente! ` +
+            `Descuento combo: ${formatoPrecio.format(descuentoCombo)}. ` +
             `Descuento galleta: ${formatoPrecio.format(descuentoGalleta)}. ` +
             `Descuento fidelización: ${formatoPrecio.format(descuentoFidelizacion)}. `;
 
-        if (resultado.venta.cafe_beneficiado) {
-
+        if (venta.cafe_beneficiado) {
             mensaje +=
-                `Café beneficiado: ${resultado.venta.cafe_beneficiado}. `;
+                `Café beneficiado: ${venta.cafe_beneficiado}. `;
         }
 
-        mensaje += `Total: ${formatoPrecio.format(totalVenta)}`;
+        mensaje += `Total: ${formatoPrecio.format(Number(venta.total))}`;
 
         mostrarEstadoVenta(mensaje);
 
-        // Vaciar carrito después de guardar
         carrito = [];
-
         actualizarCarrito();
 
     } catch (error) {
-
         console.error('Error registrando la venta:', error);
-
         mostrarEstadoVenta(error.message);
 
     } finally {
-
         ventaEnProceso = false;
-
         botonRegistrar.textContent = 'Registrar venta';
-
         botonRegistrar.disabled = carrito.length === 0;
     }
 }
-
 
 // ==========================================
 // MOSTRAR MENSAJES DE VENTA
 // ==========================================
 
 function mostrarEstadoVenta(mensaje) {
-
     if (estadoVenta) {
         estadoVenta.textContent = mensaje;
     }
 }
-
 
 // ==========================================
 // ACTUALIZAR ANIO DEL PIE DE PAGINA
 // ==========================================
 
 function actualizarAnio() {
-
-    const elementoAnio =
-        document.getElementById('anio-actual');
+    const elementoAnio = document.getElementById('anio-actual');
 
     if (elementoAnio) {
-
-        elementoAnio.textContent =
-            new Date().getFullYear();
+        elementoAnio.textContent = new Date().getFullYear();
     }
 }
-
 
 // ==========================================
 // CONSULTAR CLIENTES
 // ==========================================
 
 async function cargarClientes() {
-
     if (!clienteSelect) return;
 
     try {
-
         const respuesta = await fetch(API_CLIENTES);
 
         if (!respuesta.ok) {
@@ -752,41 +722,30 @@ async function cargarClientes() {
         }
 
         clientes = datos;
-
         actualizarSelectorClientes();
 
     } catch (error) {
-
         console.error('Error consultando clientes:', error);
-
-        mostrarEstadoCliente(
-            'No fue posible cargar los clientes.'
-        );
+        mostrarEstadoCliente('No fue posible cargar los clientes.');
     }
 }
-
 
 // ==========================================
 // ACTUALIZAR SELECTOR DE CLIENTES
 // ==========================================
 
 function actualizarSelectorClientes(clienteSeleccionado = '') {
-
     if (!clienteSelect) return;
 
     clienteSelect.replaceChildren();
 
-    // Primera opción
     const opcionInicial = document.createElement('option');
-
     opcionInicial.value = '';
     opcionInicial.textContent = 'Cliente sin registrar';
 
     clienteSelect.appendChild(opcionInicial);
 
-    // Agregar clientes registrados
     clientes.forEach(cliente => {
-
         const opcion = document.createElement('option');
 
         opcion.value = cliente.id;
@@ -795,53 +754,53 @@ function actualizarSelectorClientes(clienteSeleccionado = '') {
         clienteSelect.appendChild(opcion);
     });
 
-    // Seleccionar cliente
     clienteSelect.value = String(clienteSeleccionado);
 }
-
 
 // ==========================================
 // CONFIGURAR FORMULARIO DE CLIENTES
 // ==========================================
 
 function configurarClientes() {
-
-    if (
-        !formularioCliente ||
-        !nombreCliente ||
-        !clienteSelect
-    ) {
-
-        console.error(
-            'Faltan elementos del formulario de clientes.'
-        );
-
+    if (!formularioCliente || !nombreCliente || !clienteSelect) {
+        console.error('Faltan elementos del formulario de clientes.');
         return;
     }
 
-    formularioCliente.addEventListener(
-        'submit',
-        registrarCliente
-    );
+    formularioCliente.addEventListener('submit', registrarCliente);
 }
-
 
 // ==========================================
 // REGISTRAR CLIENTE
 // ==========================================
 
-async function registrarCliente(evento) {
 
+async function registrarCliente(evento) {
     evento.preventDefault();
 
     const nombre = nombreCliente.value.trim();
 
-    if (!nombre || nombre.length > 150) {
+    const campoFechaNacimiento =
+        document.getElementById('fecha-nacimiento');
 
+    const campoEsEmpleado =
+        document.getElementById('es-empleado');
+
+    const fechaNacimiento = campoFechaNacimiento.value || null;
+    const esEmpleado = campoEsEmpleado.checked;
+
+    if (!nombre || nombre.length > 150) {
         mostrarEstadoCliente(
             'Introduce un nombre válido de máximo 150 caracteres.'
         );
+        return;
+    }
 
+    if (fechaNacimiento && fechaNacimiento >
+        new Date().toISOString().slice(0, 10)) {
+        mostrarEstadoCliente(
+            'La fecha de nacimiento no puede ser futura.'
+        );
         return;
     }
 
@@ -855,39 +814,30 @@ async function registrarCliente(evento) {
     mostrarEstadoCliente('Registrando cliente...');
 
     try {
-
         const respuesta = await fetch(API_CLIENTES, {
-
             method: 'POST',
-
             headers: {
                 'Content-Type': 'application/json'
             },
-
             body: JSON.stringify({
-                nombre: nombre
+                nombre,
+                fecha_nacimiento: fechaNacimiento,
+                es_empleado: esEmpleado
             })
         });
 
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-
             throw new Error(
-                resultado.error ||
-                'No fue posible registrar el cliente'
+                resultado.error || 'No fue posible registrar el cliente'
             );
         }
 
-        // Guardar nuevo cliente en la lista
         clientes.push(resultado.cliente);
 
-        // Seleccionarlo automáticamente
-        actualizarSelectorClientes(
-            resultado.cliente.id
-        );
+        actualizarSelectorClientes(resultado.cliente.id);
 
-        // Limpiar formulario
         formularioCliente.reset();
 
         mostrarEstadoCliente(
@@ -895,26 +845,105 @@ async function registrarCliente(evento) {
         );
 
     } catch (error) {
-
         console.error('Error registrando cliente:', error);
-
         mostrarEstadoCliente(error.message);
 
     } finally {
-
         boton.disabled = false;
         boton.textContent = 'Registrar cliente';
     }
 }
-
 
 // ==========================================
 // MENSAJES DE CLIENTES
 // ==========================================
 
 function mostrarEstadoCliente(mensaje) {
-
     if (estadoCliente) {
         estadoCliente.textContent = mensaje;
     }
+}
+
+
+
+/* ==========================================
+   DIVIDIR LA CUENTA EN PESOS COLOMBIANOS
+========================================== */
+
+function configurarDivisionCuenta() {
+    if (!numeroPersonas || !resultadoDivision) {
+        console.warn(
+            'No se encontró el módulo para dividir la cuenta.'
+        );
+        return;
+    }
+
+    numeroPersonas.addEventListener(
+        'input',
+        actualizarDivisionCuenta
+    );
+}
+
+function actualizarDivisionCuenta() {
+    if (!numeroPersonas || !resultadoDivision) return;
+
+    const personas = Number(numeroPersonas.value);
+
+    if (
+        !Number.isSafeInteger(personas) ||
+        personas < 1 ||
+        personas > 100
+    ) {
+        resultadoDivision.textContent =
+            'Introduce un número de personas entre 1 y 100.';
+        return;
+    }
+
+    const totales = calcularTotales();
+
+    // Convertir el total a pesos enteros.
+    const totalPesos = Math.round(
+        totales.totalCentavos / 100
+    );
+
+    // Calcular cuánto paga cada persona.
+    const valorBase = Math.floor(totalPesos / personas);
+    const sobrante = totalPesos % personas;
+
+    resultadoDivision.replaceChildren();
+
+    const resumen = document.createElement('p');
+
+    resumen.textContent =
+        `Total por dividir: ${formatoPrecio.format(totalPesos)}`;
+
+    const lista = document.createElement('ul');
+
+    let totalRepartido = 0;
+
+    for (let i = 0; i < personas; i++) {
+        // Distribuir los pesos sobrantes entre las primeras personas.
+        const valorPersona =
+            valorBase + (i < sobrante ? 1 : 0);
+
+        totalRepartido += valorPersona;
+
+        const elemento = document.createElement('li');
+
+        elemento.textContent =
+            `Persona ${i + 1}: ${formatoPrecio.format(valorPersona)}`;
+
+        lista.appendChild(elemento);
+    }
+
+    const comprobacion = document.createElement('p');
+
+    comprobacion.textContent =
+        `Total repartido: ${formatoPrecio.format(totalRepartido)}`;
+
+    resultadoDivision.append(
+        resumen,
+        lista,
+        comprobacion
+    );
 }

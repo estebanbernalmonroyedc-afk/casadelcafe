@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -7,15 +6,15 @@
 
     <meta
         name="description"
-        content="Casa del Café: disfruta de café, bebidas y postres preparados para ti."
+        content="Casa del Cafe: disfruta de cafe, bebidas y postres preparados para ti."
     >
 
-    <title>Casa del Café | Tu momento favorito</title>
+    <title>Casa del Cafe | Tu momento favorito</title>
 
     <!-- Hoja de estilos -->
     <link rel="stylesheet" href="css/styles.css">
 
-    <!-- JavaScript de la aplicación -->
+    <!-- JavaScript de la aplicaciÃ³n -->
     <script src="js/app.js" defer></script>
 </head>
 
@@ -24,33 +23,33 @@
     <header class="encabezado">
         <div class="contenedor encabezado-contenido">
 
-            <a href="#" class="logo" aria-label="Casa del Café, inicio">
-                <span class="logo-icono" aria-hidden="true">☕</span>
-                <span>Casa del Café</span>
+            <a href="#" class="logo" aria-label="Casa del Cafe, inicio">
+                <span class="logo-icono" aria-hidden="true"></span>
+                <span>Casa del Cafe</span>
             </a>
 
-            <nav class="navegacion" aria-label="Navegación principal">
+            <nav class="navegacion" aria-label="NavegaciÃ³n principal">
                 <a href="#inicio">Inicio</a>
-                <a href="#catalogo">Menú</a>
+                <a href="#catalogo">Menu</a>
                 <a href="#nosotros">Nosotros</a>
             </nav>
 
             <a href="#catalogo" class="boton boton-principal">
-                Ver menú
+                Ver menu
             </a>
 
         </div>
     </header>
 
     <main>
-        <!-- Sección de bienvenida -->
+        <!-- Seccion de bienvenida -->
         <section class="hero" id="inicio">
             <div class="contenedor hero-contenido">
 
                 <div class="hero-texto">
                     <p class="etiqueta">TU MOMENTO FAVORITO</p>
 
-                    <h1>Un buen café hace especial cualquier día.</h1>
+                    <h1>Un buen cafe hace especial cualquier día.</h1>
 
                     <p class="hero-descripcion">
                         Descubre nuestras bebidas, disfruta de algo dulce
@@ -58,35 +57,35 @@
                     </p>
 
                     <a href="#catalogo" class="boton boton-principal">
-                        Explorar menú
+                        Explorar menu
                     </a>
                 </div>
 
                 <div class="hero-decoracion" aria-hidden="true">
-                    <span>☕</span>
+                    <span></span>
                     <p>Hecho para disfrutar</p>
                 </div>
 
             </div>
         </section>
 
-        <!-- Catálogo de productos -->
+        <!-- Catalogo de productos -->
         <section class="catalogo seccion" id="catalogo">
             <div class="contenedor">
 
                 <div class="seccion-encabezado">
-                    <p class="etiqueta">NUESTRO MENÚ</p>
+                    <p class="etiqueta">NUESTRO MENU</p>
                     <h2>Encuentra tu favorito</h2>
                     <p>
-                        Explora las opciones disponibles en Casa del Café.
+                        Explora las opciones disponibles en Casa del CafÃ©.
                     </p>
                 </div>
 
-                <!-- Filtros por categoría -->
+                <!-- Filtros por categori­a -->
                 <div
                     class="filtros"
                     id="filtros-categorias"
-                    aria-label="Filtrar productos por categoría"
+                    aria-label="Filtrar productos por categori­a"
                 >
                     <button
                         type="button"
@@ -132,14 +131,14 @@
                     role="status"
                     aria-live="polite"
                 >
-                    Los productos aparecerán aquí cuando se conecte el catálogo.
+                    Los productos aparecerÃ¡n aquÃ­ cuando se conecte el catÃ¡logo.
                 </p>
 
-                <!-- JavaScript insertará aquí los productos de MySQL -->
+                <!-- JavaScript insertarÃ¡ aquÃ­ los productos de MySQL -->
                 <div
                     class="productos-grid"
                     id="lista-productos"
-                    aria-label="Productos del catálogo"
+                    aria-label="Productos del catÃ¡logo"
                 >
                 </div>
 
@@ -155,7 +154,7 @@
     </div>
 
 
-<!-- Identificación y registro del cliente -->
+<!-- IdentificaciÃ³n y registro del cliente -->
 <div class="cliente-panel">
 
     <h3>Datos del cliente</h3>
@@ -171,30 +170,50 @@
     <div class="registro-cliente">
         <h4>Registrar un nuevo cliente</h4>
 
-        <form id="form-cliente">
+<form id="form-cliente">
 
-            <label for="nombre-cliente">
-                Nombre del cliente
-            </label>
+    <label for="nombre-cliente">
+        Nombre del cliente
+    </label>
 
-            <div class="cliente-formulario">
-                <input
-                    type="text"
-                    id="nombre-cliente"
-                    maxlength="150"
-                    placeholder="Escribe el nombre del cliente"
-                    required
-                >
+    <div class="cliente-formulario">
+        <input
+            type="text"
+            id="nombre-cliente"
+            maxlength="150"
+            placeholder="Escribe el nombre del cliente"
+            required
+        >
 
-                <button
-                    type="submit"
-                    class="boton boton-principal"
-                >
-                    Registrar cliente
-                </button>
-            </div>
+        <button
+            type="submit"
+            class="boton boton-principal"
+        >
+            Registrar cliente
+        </button>
+    </div>
 
-        </form>
+    <div class="cliente-formulario-datos">
+        <label for="fecha-nacimiento">
+            Fecha de nacimiento
+        </label>
+
+        <input
+            type="date"
+            id="fecha-nacimiento"
+        >
+
+        <label for="es-empleado">
+            <input
+                type="checkbox"
+                id="es-empleado"
+            >
+            Es empleado de la oficina de al lado
+        </label>
+    </div>
+
+</form>
+
     </div>
 
     <p
@@ -206,9 +225,9 @@
 </div>
 
 
-    <!-- Mensaje cuando el carrito está vacío -->
+    <!-- Mensaje cuando el carrito estÃ¡ vacÃ­o -->
     <p id="carrito-vacio" class="carrito-vacio">
-        Todavía no has agregado productos.
+        TodavÃ­a no has agregado productos.
     </p>
 
     <!-- Productos seleccionados -->
@@ -232,6 +251,34 @@
             <strong id="carrito-total">$0</strong>
         </div>
 
+
+<!-- Dividir la cuenta entre varias personas -->
+<div class="division-cuenta">
+    <h3>Dividir la cuenta</h3>
+
+    <label for="numero-personas">
+        Entre cuantas personas se divide?
+    </label>
+
+    <input
+        type="number"
+        id="numero-personas"
+        min="1"
+        max="100"
+        value="2"
+        step="1"
+    >
+
+    <div
+        id="resultado-division"
+        role="status"
+        aria-live="polite"
+    >
+        Agrega productos para calcular la division.
+    </div>
+</div>
+
+
         <button
             type="button"
             id="btn-registrar-venta"
@@ -249,28 +296,28 @@
 
         </section>
 
-        <!-- Información del establecimiento -->
+        <!-- InformaciÃ³n del establecimiento -->
         <section class="nosotros seccion" id="nosotros">
             <div class="contenedor nosotros-contenido">
                 <div>
                     <p class="etiqueta">NUESTRA ESENCIA</p>
-                    <h2>Más que café, un momento para ti.</h2>
+                    <h2>Más que cafe, un momento para ti.</h2>
                 </div>
 
                 <p>
-                    En Casa del Café queremos ofrecerte un lugar para
-                    disfrutar de tus bebidas y acompañamientos favoritos,
+                    En Casa del Cafe queremos ofrecerte un lugar para
+                    disfrutar de tus bebidas y acompaÃ±amientos favoritos,
                     con un servicio organizado y una experiencia agradable.
                 </p>
             </div>
         </section>
     </main>
 
-    <!-- Pie de página -->
+    <!-- Pie de pÃ¡gina -->
     <footer class="pie-pagina">
         <div class="contenedor pie-contenido">
             <p>
-                &copy; <span id="anio-actual">2026</span> Casa del Café.
+                &copy; <span id="anio-actual">2026</span> Casa del Cafe.
                 Todos los derechos reservados.
             </p>
 
