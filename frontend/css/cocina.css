@@ -1,0 +1,122 @@
+
+.cocina {
+    padding-top: 48px;
+    padding-bottom: 70px;
+}
+
+.cocina-intro {
+    margin-bottom: 32px;
+}
+
+.cocina-intro h1 {
+    color: var(--cafe-oscuro);
+    font-size: clamp(2rem, 5vw, 3rem);
+    margin-bottom: 8px;
+}
+
+.cocina-intro > p:last-child {
+    color: var(--texto-secundario);
+}
+
+.cocina-barra {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.cocina-barra h2 {
+    color: var(--cafe-oscuro);
+}
+
+#estado-pedidos {
+    color: var(--texto-secundario);
+    margin-bottom: 18px;
+}
+
+.pedidos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 22px;
+}
+
+.pedido-tarjeta {
+    padding: 24px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra-suave);
+    background: var(--blanco);
+}
+
+.pedido-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pedido-cabecera h3 {
+    color: var(--cafe-oscuro);
+}
+
+.pedido-estado {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: var(--crema);
+    color: var(--cafe);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.pedido-hora {
+    color: var(--texto-secundario);
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+}
+
+.pedido-productos {
+    padding-left: 22px;
+    margin-bottom: 20px;
+}
+
+.pedido-productos li {
+    padding: 4px 0;
+}
+
+.pedido-total {
+    padding-top: 12px;
+    border-top: 1px solid var(--borde);
+    margin-bottom: 18px;
+    font-weight: 700;
+}
+
+.pedido-acciones {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pedido-acciones button {
+    flex: 1;
+}
+
+.pedido-vacio {
+    padding: 30px;
+    background: var(--crema);
+    border-radius: var(--radio);
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .cocina {
+        padding-top: 30px;
+    }
+
+    .pedido-tarjeta {
+        padding: 18px;
+    }
+}

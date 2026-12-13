@@ -1304,6 +1304,180 @@ app.get('/api/inventario/disponibilidad', async (req, res) => {
     }
 });
 
+
+ // ==========================================
+// COLA DE PEDIDOS
+// ==========================================
+
+// Consultar pedidos pendientes y en preparación.
+app.get('/api/pedidos', async (req, res) => {
+    try {
+        const [pedidos] = await db.query(`
+            SELECT
+                id,
+                cliente_id,
+                fecha_venta,
+                estado_pedido,
+                total
+            FROM ventas
+            WHERE estado_pedido IN (
+                'pendiente',
+                'en_preparacion'
+            )
+            ORDER BY fecha_venta ASC, id ASC
+        `);
+
+        if (pedidos.length === 0) {
+            return res.json({ pedidos: [] });
+        }
+
+        const idsPedidos = pedidos.map(pedido => pedido.id);
+
+        const [detalles] = await db.query(`
+            SELECT
+                venta_id,
+                nombre_producto,
+                cantidad
+            FROM detalle_ventas
+            WHERE venta_id IN (?)
+            ORDER BY venta_id, id
+        `, [idsPedidos]);
+
+        const detallesPorPedido = {};
+
+        for (const detalle of detalles) {
+            if (!detallesPorPedido[detalle.venta_id]) {
+                detallesPorPedido[detalle.venta_id] = [];
+            }
+
+            detallesPorPedido[detalle.venta_id].push({
+                producto: detalle.nombre_producto,
+                cantidad: detalle.cantidad
+            });
+        }
+
+        const pedidosConDetalles = pedidos.map(pedido => ({
+            ...pedido,
+            productos: detallesPorPedido[pedido.id] || []
+        }));
+
+        res.json({ pedidos: pedidosConDetalles });
+    } catch (error) {
+        console.error(
+            'Error consultando la cola de pedidos:',
+            error.message
+        );
+
+        res.status(500).json({
+            error: 'No fue posible consultar los pedidos.'
+        });
+    }
+});
+
+// Avanzar un pedido al siguiente estado.
+app.patch('/api/pedidos/:id/estado', async (req, res) => {
+    const pedidoId = Number(req.params.id);
+    const { estado } = req.body;
+
+    if (
+        !Number.isSafeInteger(pedidoId) ||
+        pedidoId <= 0
+    ) {
+        return res.status(400).json({
+            error: 'El identificador del pedido no es válido.'
+        });
+    }
+
+    const transicionesPermitidas = {
+        pendiente: 'en_preparacion',
+        en_preparacion: 'entregado'
+    };
+
+    if (
+        !Object.values(transicionesPermitidas).includes(estado)
+    ) {
+        return res.status(400).json({
+            error: 'El estado solicitado no es válido.'
+        });
+    }
+
+    let connection;
+
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [pedidos] = await connection.execute(`
+            SELECT estado_pedido
+            FROM ventas
+            WHERE id = ?
+            FOR UPDATE
+        `, [pedidoId]);
+
+        if (pedidos.length === 0) {
+            await connection.rollback();
+
+            return res.status(404).json({
+                error: 'El pedido no existe.'
+            });
+        }
+
+        const estadoActual = pedidos[0].estado_pedido;
+        const siguienteEstado =
+            transicionesPermitidas[estadoActual];
+
+        if (siguienteEstado !== estado) {
+            await connection.rollback();
+
+            return res.status(409).json({
+                error: `No se puede pasar de "${estadoActual}" a "${estado}".`
+            });
+        }
+
+        await connection.execute(`
+            UPDATE ventas
+            SET estado_pedido = ?
+            WHERE id = ?
+        `, [estado, pedidoId]);
+
+        await connection.commit();
+
+        res.json({
+            mensaje: 'Estado del pedido actualizado correctamente.',
+            pedido: {
+                id: pedidoId,
+                estado_pedido: estado
+            }
+        });
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (errorRollback) {
+                console.error(
+                    'Error revirtiendo la actualización:',
+                    errorRollback.message
+                );
+            }
+        }
+
+        console.error(
+            'Error actualizando el pedido:',
+            error.message
+        );
+
+        if (!res.headersSent) {
+            res.status(500).json({
+                error: 'No fue posible actualizar el pedido.'
+            });
+        }
+    } finally {
+        if (connection) {
+            connection.release();
+        }
+    }
+});
+
 // ==========================================
 // INICIAR SERVIDOR
 // ==========================================
