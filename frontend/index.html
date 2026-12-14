@@ -280,6 +280,31 @@
 </div>
 
 
+<!-- Pago en efectivo -->
+<div class="pago-efectivo">
+    <h3>Pago en efectivo</h3>
+
+    <p>
+        Indica cuántos billetes y monedas entrega el cliente.
+    </p>
+
+    <div id="denominaciones-pago">
+        <p>Cargando denominaciones...</p>
+    </div>
+
+    <div class="carrito-resumen-linea">
+        <span>Total entregado</span>
+        <strong id="efectivo-entregado">$0</strong>
+    </div>
+
+    <div class="carrito-resumen-linea">
+        <span>Cambio estimado</span>
+        <strong id="cambio-estimado">$0</strong>
+    </div>
+
+    <p id="estado-pago" role="status" aria-live="polite"></p>
+</div>
+
         <button
             type="button"
             id="btn-registrar-venta"
@@ -296,8 +321,79 @@
 </section>
 
         </section>
+    <!-- GESTIÓN DE MESAS -->
+    <section id="seccion-mesas" class="seccion-mesas">
+        <h2>Gestión de mesas</h2>
+        <p>Consulta la disponibilidad y encuentra dónde ubicar a tu grupo.</p>
 
-        <!-- InformaciÃ³n del establecimiento -->
+        <button type="button" id="btn-consultar-mesas">
+            Consultar mesas
+        </button>
+
+        <div id="lista-mesas" class="lista-mesas">
+            <p>Pulsa «Consultar mesas» para ver la disponibilidad.</p>
+        </div>
+
+        <div class="recomendador-mesas">
+            <h3>Encontrar mesa para un grupo</h3>
+
+            <label for="personas-mesas">Número de personas</label>
+            <input
+                type="number"
+                id="personas-mesas"
+                min="1"
+                max="100"
+                value="7"
+            >
+
+            <button type="button" id="btn-recomendar-mesa">
+                Recomendar mesas
+            </button>
+
+            <div id="resultado-mesas" aria-live="polite"></div>
+        </div>
+    </section>
+
+        <!-- ==========================================
+     AUDITORÍA DE FACTURAS ANULADAS
+========================================== -->
+<section id="seccion-auditoria" class="seccion-auditoria">
+    <h2>Auditoría de facturas</h2>
+    <p>
+        Consulta las anulaciones registradas y las alertas
+        de posibles operaciones sospechosas.
+    </p>
+
+    <button type="button" id="btn-cargar-auditoria">
+        Consultar auditoría
+    </button>
+
+    <p id="estado-auditoria" role="status" aria-live="polite"></p>
+
+    <div class="tabla-auditoria-contenedor">
+        <table id="tabla-auditoria">
+            <thead>
+                <tr>
+                    <th>Factura</th>
+                    <th>Empleado</th>
+                    <th>Fecha</th>
+                    <th>Motivo</th>
+                    <th>Efectivo</th>
+                    <th>Alerta</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-auditoria">
+                <tr>
+                    <td colspan="6">
+                        Pulsa «Consultar auditoría» para cargar los registros.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- InformaciÃ³n del establecimiento -->
         <section class="nosotros seccion" id="nosotros">
             <div class="contenedor nosotros-contenido">
                 <div>
@@ -312,6 +408,8 @@
                 </p>
             </div>
         </section>
+
+
     </main>
 
     <!-- Pie de pÃ¡gina -->

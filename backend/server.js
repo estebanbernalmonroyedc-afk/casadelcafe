@@ -48,6 +48,64 @@ function calcularPorcentajeDescuento(
     );
 }
 
+
+function calcularCambioExacto(cambio, denominaciones) {
+    if (!Number.isSafeInteger(cambio) || cambio < 0) {
+        return null;
+    }
+
+    // No necesitamos devolver monedas si el cambio es cero.
+    if (cambio === 0) {
+        return [];
+    }
+
+    const disponibles = denominaciones
+        .map(d => ({
+            valor: Number(d.valor),
+            tipo: d.tipo,
+            cantidad: Number(d.cantidad)
+        }))
+        .filter(d =>
+            Number.isSafeInteger(d.valor) &&
+            d.valor > 0 &&
+            Number.isSafeInteger(d.cantidad) &&
+            d.cantidad >= 0
+        )
+        .sort((a, b) => b.valor - a.valor);
+
+    // Programación dinámica: busca una combinación exacta
+    // sin superar la cantidad de billetes o monedas disponibles.
+    const mejor = new Array(cambio + 1).fill(null);
+    mejor[0] = [];
+
+    for (const denominacion of disponibles) {
+        for (let repeticion = 0;
+            repeticion < denominacion.cantidad;
+            repeticion++
+        ) {
+            for (let suma = cambio;
+                suma >= denominacion.valor;
+                suma--
+            ) {
+                const anterior =
+                    mejor[suma - denominacion.valor];
+
+                if (anterior !== null && mejor[suma] === null) {
+                    mejor[suma] = [
+                        ...anterior,
+                        {
+                            valor: denominacion.valor,
+                            tipo: denominacion.tipo
+                        }
+                    ];
+                }
+            }
+        }
+    }
+
+    return mejor[cambio];
+}
+
 // ==========================================
 // RUTA PRINCIPAL
 // ==========================================
@@ -77,6 +135,170 @@ app.get('/api/salud', async (req, res) => {
             servidor: 'OK',
             baseDatos: 'Error de conexion'
         });
+    }
+});
+
+
+/**
+ * Consultar la fecha y el día oficiales del servidor.
+ * MySQL: domingo = 1, lunes = 2, martes = 3.
+ */
+app.get('/api/promociones/estado', async (req, res) => {
+    try {
+        const [filas] = await db.query(`
+            SELECT
+                DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS fecha,
+                DAYOFWEEK(CURDATE()) AS dia_semana
+        `);
+
+        res.json({
+            fecha: filas[0].fecha,
+            dia_semana: Number(filas[0].dia_semana),
+            promocion_martes_activa:
+                Number(filas[0].dia_semana) === 3
+        });
+    } catch (error) {
+        console.error(
+            'Error al consultar el estado de promociones:',
+            error.message
+        );
+
+        res.status(500).json({
+            error: 'No se pudo consultar el estado de las promociones'
+        });
+    }
+});
+
+ // ==========================================
+ // CONSULTAR EFECTIVO DISPONIBLE EN CAJA
+ // ==========================================
+app.get('/api/caja', async (req, res) => {
+    try {
+        const [denominaciones] = await db.execute(`
+            SELECT id, valor, tipo, cantidad
+            FROM caja_denominaciones
+            ORDER BY valor DESC, tipo
+        `);
+
+        const efectivoTotal = denominaciones.reduce(
+            (total, d) =>
+                total + Number(d.valor) * Number(d.cantidad),
+            0
+        );
+
+        res.json({
+            efectivo_disponible: efectivoTotal,
+            denominaciones
+        });
+    } catch (error) {
+        console.error('Error consultando caja:', error.message);
+        res.status(500).json({
+            error: 'No fue posible consultar la caja'
+        });
+    }
+});
+
+// ==========================================
+// ACTUALIZAR DENOMINACIONES DE LA CAJA
+// ==========================================
+app.put('/api/caja/denominaciones', async (req, res) => {
+    const cantidades = req.body?.cantidades;
+
+    if (!Array.isArray(cantidades) || cantidades.length === 0) {
+        return res.status(400).json({
+            error: 'Debes enviar las cantidades de efectivo'
+        });
+    }
+
+    let connection;
+
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [filas] = await connection.execute(`
+            SELECT id, valor, tipo, cantidad
+            FROM caja_denominaciones
+            ORDER BY id
+            FOR UPDATE
+        `);
+
+        const existentes = new Map(
+            filas.map(fila => [Number(fila.id), fila])
+        );
+        const recibidas = new Map();
+
+        for (const item of cantidades) {
+            const id = Number(item?.id);
+            const cantidad = Number(item?.cantidad);
+
+            if (
+                !Number.isSafeInteger(id) ||
+                !Number.isSafeInteger(cantidad) ||
+                cantidad < 0 ||
+                !existentes.has(id) ||
+                recibidas.has(id)
+            ) {
+                await connection.rollback();
+                return res.status(400).json({
+                    error: 'Hay denominaciones o cantidades inválidas'
+                });
+            }
+
+            recibidas.set(id, cantidad);
+        }
+
+        if (recibidas.size !== existentes.size) {
+            await connection.rollback();
+            return res.status(400).json({
+                error: 'Debes enviar todas las denominaciones de la caja'
+            });
+        }
+
+        for (const [id, cantidad] of recibidas) {
+            await connection.execute(`
+                UPDATE caja_denominaciones
+                SET cantidad = ?
+                WHERE id = ?
+            `, [cantidad, id]);
+        }
+
+        await connection.commit();
+
+        const [actualizadas] = await connection.execute(`
+            SELECT id, valor, tipo, cantidad
+            FROM caja_denominaciones
+            ORDER BY valor DESC, tipo
+        `);
+
+        const efectivoTotal = actualizadas.reduce(
+            (total, d) =>
+                total + Number(d.valor) * Number(d.cantidad),
+            0
+        );
+
+        res.json({
+            mensaje: 'Efectivo de caja actualizado',
+            efectivo_disponible: efectivoTotal,
+            denominaciones: actualizadas
+        });
+    } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (errorRollback) {
+                console.error('Error revirtiendo caja:', errorRollback.message);
+            }
+        }
+
+        console.error('Error actualizando caja:', error.message);
+        res.status(500).json({
+            error: 'No fue posible actualizar el efectivo de caja'
+        });
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
@@ -400,6 +622,8 @@ function calcularMejorDescuento({
 app.post('/api/ventas', async (req, res) => {
     const items = req.body?.items;
     const clienteIdRecibido = req.body?.cliente_id;
+    const pagoDenominaciones = req.body?.pago_denominaciones;
+    const fechaPedidoRecibida = req.body?.fecha_inicio_pedido;
 
     // ======================================
     // VALIDAR CLIENTE
@@ -477,34 +701,62 @@ app.post('/api/ventas', async (req, res) => {
 
     const ids = [...cantidades.keys()];
     let connection;
+    let efectivoRecibidoCentavos = 0;
+    let cambioCentavos = 0;
+    let cambioDenominaciones = [];
 
     try {
         connection = await db.getConnection();
         await connection.beginTransaction();
 
         // ======================================
-        // CONSULTAR FECHA ACTUAL
+        // FECHA Y HORA DE INICIO DEL PEDIDO
         // ======================================
 
-        const [[datosFecha]] = await connection.query(`
+        const [[datosFecha]] = await connection.execute(`
             SELECT
-                DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS fecha_actual,
-                DATE_FORMAT(CURDATE(), '%m-%d') AS mes_dia_actual,
-                DAYOFWEEK(CURDATE()) AS dia_semana,
-                CURTIME() AS hora_actual
-        `);
+                DATE_FORMAT(f.fecha_pedido, '%Y-%m-%d') AS fecha_actual,
+                DATE_FORMAT(f.fecha_pedido, '%m-%d') AS mes_dia_actual,
+                DATE_FORMAT(f.fecha_pedido, '%Y-%m-%d %H:%i:%s') AS fecha_inicio_pedido,
+                DAYOFWEEK(f.fecha_pedido) AS dia_semana,
+                TIME(f.fecha_pedido) AS hora_actual
+            FROM (
+                SELECT COALESCE(
+                    STR_TO_DATE(?, '%Y-%m-%d %H:%i:%s'),
+                    NOW()
+                ) AS fecha_pedido
+            ) AS f
+        `, [fechaPedidoRecibida || null]);
 
         const fechaActual = datosFecha.fecha_actual;
         const mesDiaActual = datosFecha.mes_dia_actual;
+        const fechaInicioPedido = datosFecha.fecha_inicio_pedido;
         const diaSemana = Number(datosFecha.dia_semana);
         const horaActual = String(datosFecha.hora_actual);
 
-        // La cafetería permanece cerrada los domingos
+        // ======================================
+        // DOMINGOS Y FESTIVOS
+        // ======================================
+
         if (diaSemana === 1) {
             await connection.rollback();
 
             return res.status(400).json({
                 error: 'La cafetería permanece cerrada los domingos'
+            });
+        }
+
+        const [[datoFestivo]] = await connection.execute(`
+            SELECT COUNT(*) AS cantidad
+            FROM festivos
+            WHERE fecha = ?
+        `, [fechaActual]);
+
+        if (Number(datoFestivo.cantidad) > 0) {
+            await connection.rollback();
+
+            return res.status(400).json({
+                error: 'La cafetería permanece cerrada los días festivos'
             });
         }
 
@@ -565,6 +817,43 @@ app.post('/api/ventas', async (req, res) => {
             return res.status(400).json({
                 error: 'Uno o más productos no existen o no están disponibles'
             });
+        }
+
+        // ======================================
+        // PRECIOS ESPECIALES POR FECHA Y HORA
+        // ======================================
+
+        const esDiciembre = fechaActual.slice(5, 7) === '12';
+
+        // Mañana: desde las 6:00 a. m. hasta antes
+        // de las 12:00 m., de lunes a viernes.
+        const esMananaEntreSemana =
+            diaSemana >= 2 &&
+            diaSemana <= 6 &&
+            horaActual >= '06:00:00' &&
+            horaActual < '12:00:00';
+
+        for (const producto of productosVenta) {
+            let precioCentavos = Math.round(
+                Number(producto.precio) * 100
+            );
+
+            // En diciembre, aumento del 5 %.
+            if (esDiciembre) {
+                precioCentavos = Math.round(
+                    precioCentavos * 1.05
+                );
+            }
+
+            // En las mañanas entre semana, descuento del 10 %.
+            if (esMananaEntreSemana) {
+                precioCentavos = Math.round(
+                    precioCentavos * 0.90
+                );
+            }
+
+            // Los demás cálculos de la venta usarán este precio.
+            producto.precio = precioCentavos / 100;
         }
 
         // ==========================================
@@ -645,6 +934,54 @@ app.post('/api/ventas', async (req, res) => {
         const subtotalDespuesComboCentavos =
             subtotalCentavos - descuentoComboCentavos;
 
+
+        // ======================================
+        // PROMOCION DE LOS MARTES: SEGUNDA
+        // BEBIDA AL 50 % DE DESCUENTO
+        // ======================================
+
+        let descuentoMartesCentavos = 0;
+
+        // MySQL: domingo = 1, lunes = 2, martes = 3.
+        if (diaSemana === 3 && !esCumpleanos) {
+            const bebidas = [];
+
+            for (const producto of productosVenta) {
+                const categoria = String(producto.categoria || '')
+                    .trim()
+                    .toLowerCase();
+
+                if (categoria !== 'bebidas') {
+                    continue;
+                }
+
+                const precioCentavos = Math.round(
+                    Number(producto.precio) * 100
+                );
+
+                const cantidad = cantidades.get(producto.id) || 0;
+
+                for (let i = 0; i < cantidad; i++) {
+                    bebidas.push({
+                        precioCentavos,
+                        nombre: producto.nombre
+                    });
+                }
+            }
+
+            // Las bebidas más económicas se emparejan primero.
+            bebidas.sort(
+                (a, b) => a.precioCentavos - b.precioCentavos
+            );
+
+            // La segunda bebida de cada pareja recibe el 50 %.
+            for (let i = 1; i < bebidas.length; i += 2) {
+                descuentoMartesCentavos += Math.round(
+                    bebidas[i].precioCentavos * 0.50
+                );
+            }
+        }
+
         // ======================================
         // PROMOCION DE LA GALLETA: 15 %
         // ======================================
@@ -677,7 +1014,7 @@ app.post('/api/ventas', async (req, res) => {
                     SELECT COUNT(*) AS cantidad
                     FROM ventas
                     WHERE cliente_id = ?
-                        AND DATE(fecha_venta) = ?
+                        AND DATE(COALESCE(fecha_inicio_pedido, fecha_venta)) = ?
                         AND descuento_fidelizacion > 0
                 `, [
                     clienteId,
@@ -698,11 +1035,10 @@ app.post('/api/ventas', async (req, res) => {
                             ) AS fecha
                         FROM ventas
                         WHERE cliente_id = ?
-                            AND DATE(fecha_venta) < ?
-                            AND DAYOFWEEK(fecha_venta) <> 1
-                        GROUP BY DATE_FORMAT(
-                            DATE(fecha_venta),
-                            '%Y-%m-%d'
+                            AND DATE(COALESCE(fecha_inicio_pedido, fecha_venta)) < ?
+                            AND DAYOFWEEK(COALESCE(fecha_inicio_pedido, fecha_venta)) <> 1
+                        GROUP BY DATE(
+                            COALESCE(fecha_inicio_pedido, fecha_venta)
                         )
                         ORDER BY fecha DESC
                     `, [
@@ -774,25 +1110,27 @@ app.post('/api/ventas', async (req, res) => {
         let descuentoHoraFelizCentavos = 0;
 
         if (mejorDescuento.tipo === 'cumpleanos') {
-            descuentoCumpleanosCentavos =
-                mejorDescuento.descuentoCentavos;
-        } else if (mejorDescuento.tipo === 'empleado') {
-            descuentoEmpleadoCentavos =
-                mejorDescuento.descuentoCentavos;
-        } else if (mejorDescuento.tipo === 'hora_feliz') {
-            descuentoHoraFelizCentavos =
-                mejorDescuento.descuentoCentavos;
-        } else if (
-            mejorDescuento.tipo === 'empleado_hora_feliz'
-        ) {
-            descuentoEmpleadoCentavos = Math.round(
-                subtotalDespuesComboCentavos * 0.10
-            );
+    descuentoCumpleanosCentavos =
+        mejorDescuento.descuentoCentavos;
 
-            descuentoHoraFelizCentavos =
-                mejorDescuento.descuentoCentavos -
-                descuentoEmpleadoCentavos;
-        }
+    descuentoMartesCentavos = 0;
+} else if (mejorDescuento.tipo === 'empleado') {
+    descuentoEmpleadoCentavos =
+        mejorDescuento.descuentoCentavos;
+} else if (mejorDescuento.tipo === 'hora_feliz') {
+    descuentoHoraFelizCentavos =
+        mejorDescuento.descuentoCentavos;
+} else if (
+    mejorDescuento.tipo === 'empleado_hora_feliz'
+) {
+    descuentoEmpleadoCentavos = Math.round(
+        subtotalDespuesComboCentavos * 0.10
+    );
+
+    descuentoHoraFelizCentavos =
+        mejorDescuento.descuentoCentavos -
+        descuentoEmpleadoCentavos;
+}
 
         // El cumpleaños no se combina con otros descuentos.
         if (mejorDescuento.tipo === 'cumpleanos') {
@@ -807,6 +1145,7 @@ app.post('/api/ventas', async (req, res) => {
         // ==========================================
 
         const descuentoTotalCalculadoCentavos =
+            descuentoMartesCentavos +
             descuentoComboCentavos +
             descuentoGalletaCentavos +
             descuentoFidelizacionCentavos +
@@ -968,6 +1307,7 @@ app.post('/api/ventas', async (req, res) => {
         const [resultadoVenta] = await connection.execute(`
             INSERT INTO ventas (
                 cliente_id,
+                fecha_inicio_pedido,
                 subtotal,
                 descuento,
                 porcentaje_descuento,
@@ -975,13 +1315,15 @@ app.post('/api/ventas', async (req, res) => {
                 descuento_galleta,
                 descuento_fidelizacion,
                 descuento_combo,
+                descuento_martes,
                 descuento_cumpleanos,
                 descuento_empleado,
                 descuento_hora_feliz
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
             clienteId,
+            fechaInicioPedido,
             dinero(subtotalCentavos),
             dinero(descuentoTotalCentavos),
             porcentajeDescuento,
@@ -989,6 +1331,7 @@ app.post('/api/ventas', async (req, res) => {
             dinero(descuentoGalletaCentavos),
             dinero(descuentoFidelizacionCentavos),
             dinero(descuentoComboCentavos),
+            dinero(descuentoMartesCentavos),
             dinero(descuentoCumpleanosCentavos),
             dinero(descuentoEmpleadoCentavos),
             dinero(descuentoHoraFelizCentavos)
@@ -1048,6 +1391,10 @@ app.post('/api/ventas', async (req, res) => {
 
                 descuento_combo: Number(
                     dinero(descuentoComboCentavos)
+                ),
+
+                descuento_martes: Number(
+                    dinero(descuentoMartesCentavos)
                 ),
 
                 descuento_cumpleanos: Number(
@@ -1192,6 +1539,7 @@ app.get('/api/reportes/top-semanal', async (req, res) => {
                     ON v.id = dv.venta_id
                 WHERE v.fecha_venta >= ?
                   AND v.fecha_venta < ?
+                  AND v.estado_factura = 'vigente'
                 GROUP BY
                     dv.producto_id,
                     dv.nombre_producto
@@ -1304,6 +1652,228 @@ app.get('/api/inventario/disponibilidad', async (req, res) => {
     }
 });
 
+
+/* ==========================================
+   ANULACIÓN DE FACTURAS Y ALERTAS
+========================================== */
+
+// Anular una factura sin eliminar su historial.
+app.post('/api/ventas/:id/anular', async (req, res) => {
+    let conexion;
+
+    try {
+        const ventaId = Number(req.params.id);
+        const empleadoReferencia =
+            String(req.body?.empleado_referencia || '').trim();
+        const motivo = String(req.body?.motivo || '').trim();
+        const empleadoIdRecibido = req.body?.empleado_id;
+
+        if (!Number.isSafeInteger(ventaId) || ventaId <= 0) {
+            return res.status(400).json({
+                error: 'El número de factura no es válido.'
+            });
+        }
+
+        if (!empleadoReferencia || empleadoReferencia.length > 100) {
+            return res.status(400).json({
+                error: 'Debes indicar el identificador del empleado.'
+            });
+        }
+
+        if (!motivo || motivo.length > 255) {
+            return res.status(400).json({
+                error: 'El motivo es obligatorio y debe tener máximo 255 caracteres.'
+            });
+        }
+
+        let empleadoId = null;
+
+        if (
+            empleadoIdRecibido !== undefined &&
+            empleadoIdRecibido !== null &&
+            empleadoIdRecibido !== ''
+        ) {
+            empleadoId = Number(empleadoIdRecibido);
+
+            if (!Number.isSafeInteger(empleadoId) || empleadoId <= 0) {
+                return res.status(400).json({
+                    error: 'El identificador numérico del empleado no es válido.'
+                });
+            }
+        }
+
+        conexion = await db.getConnection();
+        await conexion.beginTransaction();
+
+        // Bloquear la factura mientras se procesa la anulación.
+        const [ventas] = await conexion.query(
+            `SELECT id, total, efectivo_recibido, estado_factura
+             FROM ventas
+             WHERE id = ?
+             FOR UPDATE`,
+            [ventaId]
+        );
+
+        if (ventas.length === 0) {
+            await conexion.rollback();
+
+            return res.status(404).json({
+                error: 'La factura no existe.'
+            });
+        }
+
+        const venta = ventas[0];
+
+        if (venta.estado_factura === 'anulada') {
+            await conexion.rollback();
+
+            return res.status(409).json({
+                error: 'Esta factura ya fue anulada.'
+            });
+        }
+
+        // Se considera efectivo si el sistema registró dinero recibido.
+        const pagoEfectivo = Number(venta.efectivo_recibido || 0);
+
+        // Contar las anulaciones anteriores del mismo empleado
+        // durante la última hora.
+        const [conteo] = await conexion.query(
+            `SELECT COUNT(*) AS cantidad
+             FROM auditoria_anulaciones
+             WHERE empleado_referencia = ?
+               AND fecha_anulacion >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+               AND fecha_anulacion <= NOW()`,
+            [empleadoReferencia]
+        );
+
+        // La anulación actual será la siguiente.
+        const cantidadConActual = Number(conteo[0].cantidad) + 1;
+
+        const alertas = [];
+
+        if (cantidadConActual >= 4) {
+            alertas.push('multiples_anulaciones');
+        }
+
+        if (pagoEfectivo > 0) {
+            alertas.push('factura_pagada_en_efectivo');
+        }
+
+        const tipoAlerta = alertas.length > 0
+            ? alertas.join(',')
+            : null;
+
+        // Conservar la factura y marcarla como anulada.
+        await conexion.query(
+            `UPDATE ventas
+             SET estado_factura = 'anulada'
+             WHERE id = ?`,
+            [ventaId]
+        );
+
+        // Guardar evidencia de la anulación y sus alertas.
+        await conexion.query(
+            `INSERT INTO auditoria_anulaciones
+             (
+                 venta_id,
+                 empleado_id,
+                 empleado_referencia,
+                 motivo,
+                 pago_efectivo,
+                 alerta_tipo,
+                 alerta_generada
+             )
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                ventaId,
+                empleadoId,
+                empleadoReferencia,
+                motivo,
+                pagoEfectivo,
+                tipoAlerta,
+                alertas.length > 0 ? 1 : 0
+            ]
+        );
+
+        await conexion.commit();
+
+        // Informar inmediatamente al usuario de las alertas.
+        if (alertas.length > 0) {
+            console.warn(
+                '[ALERTA DE ANULACIÓN]',
+                JSON.stringify({
+                    factura: ventaId,
+                    empleado: empleadoReferencia,
+                    alertas
+                })
+            );
+        }
+
+        return res.json({
+            mensaje: 'Factura anulada y registrada en la auditoría.',
+            factura_id: ventaId,
+            estado_factura: 'anulada',
+            alertas,
+            detalle_alertas: alertas.map(tipo => {
+                if (tipo === 'multiples_anulaciones') {
+                    return 'El empleado acumula al menos cuatro anulaciones en una hora.';
+                }
+
+                return 'La factura anulada registra dinero recibido en efectivo.';
+            })
+        });
+
+    } catch (error) {
+        if (conexion) {
+            await conexion.rollback();
+        }
+
+        console.error('Error al anular factura:', error.message);
+
+        return res.status(500).json({
+            error: 'No se pudo procesar la anulación.'
+        });
+
+    } finally {
+        if (conexion) {
+            conexion.release();
+        }
+    }
+});
+
+
+// Consultar el historial de anulaciones y las alertas generadas.
+app.get('/api/alertas/anulaciones', async (req, res) => {
+    try {
+        const [resultados] = await db.query(`
+            SELECT
+                id,
+                venta_id,
+                empleado_id,
+                empleado_referencia,
+                fecha_anulacion,
+                motivo,
+                pago_efectivo,
+                alerta_tipo,
+                alerta_generada
+            FROM auditoria_anulaciones
+            ORDER BY fecha_anulacion DESC
+            LIMIT 200
+        `);
+
+        res.json(resultados);
+
+    } catch (error) {
+        console.error(
+            'Error al consultar alertas de anulaciones:',
+            error.message
+        );
+
+        res.status(500).json({
+            error: 'No se pudo consultar el historial de anulaciones.'
+        });
+    }
+});
 
  // ==========================================
 // COLA DE PEDIDOS
@@ -1504,5 +2074,127 @@ async function iniciarServidor() {
         process.exitCode = 1;
     }
 }
+
+// ==========================================
+// REQUISITO 11: CONSULTAR Y RECOMENDAR MESAS
+// ==========================================
+
+// Consultar las mesas y su disponibilidad
+app.get('/api/mesas', async (req, res) => {
+    try {
+        const [mesas] = await db.query(`
+            SELECT id, nombre, capacidad, estado
+            FROM mesas
+            ORDER BY capacidad ASC, id ASC
+        `);
+
+        res.json({ mesas });
+    } catch (error) {
+        console.error('Error al consultar mesas:', error);
+        res.status(500).json({
+            mensaje: 'Error al consultar las mesas.'
+        });
+    }
+});
+
+// Recomendar mesa o pareja de mesas para un grupo
+app.post('/api/mesas/recomendar', async (req, res) => {
+    try {
+        const personas = Number(req.body?.personas);
+
+        if (
+            !Number.isInteger(personas) ||
+            personas < 1 ||
+            personas > 100
+        ) {
+            return res.status(400).json({
+                mensaje: 'Ingresa un número válido de personas.'
+            });
+        }
+
+        const [mesas] = await db.query(`
+            SELECT id, nombre, capacidad, estado
+            FROM mesas
+            ORDER BY capacidad ASC, id ASC
+        `);
+
+        const [parejas] = await db.query(`
+            SELECT
+                m1.id AS mesa1_id,
+                m1.nombre AS mesa1,
+                m1.capacidad AS capacidad1,
+                m2.id AS mesa2_id,
+                m2.nombre AS mesa2,
+                m2.capacidad AS capacidad2
+            FROM adyacencia_mesas a
+            INNER JOIN mesas m1 ON m1.id = a.mesa_id
+            INNER JOIN mesas m2 ON m2.id = a.mesa_adyacente_id
+            WHERE a.mesa_id < a.mesa_adyacente_id
+              AND m1.estado = 'libre'
+              AND m2.estado = 'libre'
+        `);
+
+        const opciones = [];
+
+        // Buscar mesas individuales disponibles
+        for (const mesa of mesas) {
+            if (
+                mesa.estado === 'libre' &&
+                mesa.capacidad >= personas
+            ) {
+                opciones.push({
+                    mesas: [mesa.nombre],
+                    capacidad: mesa.capacidad,
+                    puestos_sobrantes: mesa.capacidad - personas
+                });
+            }
+        }
+
+        // Buscar parejas de mesas adyacentes disponibles
+        for (const pareja of parejas) {
+            const capacidadTotal =
+                pareja.capacidad1 + pareja.capacidad2;
+
+            if (capacidadTotal >= personas) {
+                opciones.push({
+                    mesas: [pareja.mesa1, pareja.mesa2],
+                    capacidad: capacidadTotal,
+                    puestos_sobrantes: capacidadTotal - personas
+                });
+            }
+        }
+
+        // Priorizar la opción con menos puestos sobrantes
+        opciones.sort((a, b) =>
+            a.puestos_sobrantes - b.puestos_sobrantes ||
+            a.mesas.length - b.mesas.length
+        );
+
+        if (opciones.length === 0) {
+            return res.json({
+                disponible: false,
+                personas,
+                mensaje:
+                    `No hay mesas libres suficientes para ${personas} personas. ` +
+                    'Las mesas ocupadas se mantienen sin cambios.'
+            });
+        }
+
+        return res.json({
+            disponible: true,
+            personas,
+            recomendacion: opciones[0],
+            alternativas: opciones.slice(1),
+            mensaje:
+                `Puedes ubicar a ${personas} personas en ` +
+                `${opciones[0].mesas.join(' + ')}.`
+        });
+    } catch (error) {
+        console.error('Error al recomendar mesas:', error);
+        res.status(500).json({
+            mensaje: 'Error al buscar mesas disponibles.'
+        });
+    }
+});
 
 iniciarServidor();

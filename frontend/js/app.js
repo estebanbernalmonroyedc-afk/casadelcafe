@@ -7,6 +7,7 @@
 const API_PRODUCTOS = '/api/productos';
 const API_VENTAS = '/api/ventas';
 const API_CLIENTES = '/api/clientes';
+const API_CAJA = '/api/caja';
 
 // Variables de la aplicación
 let productos = [];
@@ -14,6 +15,8 @@ let categoriaActual = 'todos';
 let carrito = [];
 let ventaEnProceso = false;
 let clientes = [];
+let promocionMartesActiva = false;
+let fechaInicioPedido = null;
 
 // Formato de precios colombianos
 const formatoPrecio = new Intl.NumberFormat('es-CO', {
@@ -48,6 +51,18 @@ const nombreCliente = document.getElementById('nombre-cliente');
 const estadoCliente = document.getElementById('estado-cliente');
 
 // ==========================================
+// PAGO EN EFECTIVO
+// ==========================================
+
+const denominacionesPago = document.getElementById('denominaciones-pago');
+const efectivoEntregado = document.getElementById('efectivo-entregado');
+const cambioEstimado = document.getElementById('cambio-estimado');
+const estadoPago = document.getElementById('estado-pago');
+
+let denominacionesCaja = [];
+let cantidadesPago = {};
+
+// ==========================================
 // DIVISIÓN DE LA CUENTA
 // ==========================================
 
@@ -60,6 +75,27 @@ const formatoDivision = new Intl.NumberFormat('es-CO', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0
 });
+
+// ==========================================
+// REQUISITO 12: FECHA LOCAL DEL PEDIDO
+// ==========================================
+
+// Genera una fecha compatible con MySQL DATETIME.
+// No usa ISO con Z porque eso convierte la hora a UTC.
+function obtenerFechaHoraLocal() {
+    const ahora = new Date();
+
+    const pad = valor => String(valor).padStart(2, '0');
+
+    return (
+        `${ahora.getFullYear()}-` +
+        `${pad(ahora.getMonth() + 1)}-` +
+        `${pad(ahora.getDate())} ` +
+        `${pad(ahora.getHours())}:` +
+        `${pad(ahora.getMinutes())}:` +
+        `${pad(ahora.getSeconds())}`
+    );
+}
 
 // ==========================================
 // INICIAR APLICACION
@@ -110,6 +146,8 @@ function iniciarAplicacion() {
     }
 
     cargarProductos();
+    cargarCaja();
+    cargarEstadoPromociones();
     actualizarAnio();
     actualizarCarrito();
 }
@@ -141,6 +179,141 @@ async function cargarProductos() {
 
         estadoCatalogo.textContent =
             'No fue posible cargar los productos. Comprueba la conexión con el servidor.';
+    }
+}
+
+// ==========================================
+// CONSULTAR Y MOSTRAR DENOMINACIONES DE CAJA
+// ==========================================
+
+async function cargarCaja() {
+    if (!denominacionesPago) return;
+
+    try {
+        const respuesta = await fetch(API_CAJA);
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(datos.error || 'No fue posible consultar la caja');
+        }
+
+        denominacionesCaja = datos.denominaciones || [];
+        cantidadesPago = {};
+
+        mostrarDenominacionesPago();
+        actualizarResumenPago();
+    } catch (error) {
+        console.error('Error cargando caja:', error);
+
+        denominacionesPago.textContent =
+            'No fue posible cargar las denominaciones de caja.';
+    }
+}
+
+function mostrarDenominacionesPago() {
+    if (!denominacionesPago) return;
+
+    denominacionesPago.replaceChildren();
+
+    denominacionesCaja.forEach(denominacion => {
+        const id = Number(denominacion.id);
+        const valor = Number(denominacion.valor);
+
+        const fila = document.createElement('div');
+        fila.className = 'carrito-resumen-linea';
+
+        const etiqueta = document.createElement('label');
+        etiqueta.htmlFor = `pago-denominacion-${id}`;
+        etiqueta.textContent =
+            `${denominacion.tipo === 'billete' ? 'Billete' : 'Moneda'} de ` +
+            formatoPrecio.format(valor);
+
+        const cantidad = document.createElement('input');
+        cantidad.type = 'number';
+        cantidad.id = `pago-denominacion-${id}`;
+        cantidad.min = '0';
+        cantidad.max = '1000';
+        cantidad.step = '1';
+        cantidad.value = '0';
+        cantidad.inputMode = 'numeric';
+
+        cantidad.addEventListener('input', () => {
+            const numero = Number(cantidad.value);
+
+            if (
+                cantidad.value === '' ||
+                !Number.isSafeInteger(numero) ||
+                numero < 0 ||
+                numero > 1000
+            ) {
+                cantidad.setCustomValidity(
+                    'Introduce un número entero entre 0 y 1000.'
+                );
+
+                if (estadoPago) {
+                    estadoPago.textContent =
+                        'Revisa las cantidades de billetes y monedas.';
+                }
+
+                return;
+            }
+
+            cantidad.setCustomValidity('');
+            cantidadesPago[id] = numero;
+            actualizarResumenPago();
+        });
+
+        cantidadesPago[id] = 0;
+
+        fila.append(etiqueta, cantidad);
+        denominacionesPago.appendChild(fila);
+    });
+}
+
+function actualizarResumenPago() {
+    const totalEntregado = denominacionesCaja.reduce(
+        (total, denominacion) => {
+            const cantidad = Number(
+                cantidadesPago[denominacion.id] || 0
+            );
+
+            return total + Number(denominacion.valor) * cantidad;
+        },
+        0
+    );
+
+    const totalTexto = totalCarrito?.textContent || '$0';
+
+    const totalCompra = Number(
+        totalTexto
+            .replace(/[^\d,-]/g, '')
+            .replace(/\./g, '')
+            .replace(',', '.')
+    ) || 0;
+
+    const cambio = totalEntregado - totalCompra;
+
+    if (efectivoEntregado) {
+        efectivoEntregado.textContent =
+            formatoPrecio.format(totalEntregado);
+    }
+
+    if (cambioEstimado) {
+        cambioEstimado.textContent =
+            formatoPrecio.format(Math.max(0, cambio));
+    }
+
+    if (estadoPago) {
+        if (totalCompra <= 0) {
+            estadoPago.textContent =
+                'Agrega productos para iniciar el pago.';
+        } else if (cambio < 0) {
+            estadoPago.textContent =
+                'El efectivo entregado no cubre el total de la compra.';
+        } else {
+            estadoPago.textContent =
+                'Pago suficiente en valor. El servidor comprobará el cambio disponible.';
+        }
     }
 }
 
@@ -302,6 +475,12 @@ function agregarAlCarrito(productoId) {
 
     if (!producto || ventaEnProceso) return;
 
+    // Guardar la hora al agregar el primer producto.
+    // El backend usará esta fecha para calcular el precio.
+    if (carrito.length === 0) {
+        fechaInicioPedido = obtenerFechaHoraLocal();
+    }
+
     const elemento = carrito.find(
         item => Number(item.producto.id) === productoId
     );
@@ -359,7 +538,36 @@ function modificarCantidad(productoId, accion) {
         );
     }
 
+    if (carrito.length === 0) {
+        fechaInicioPedido = null;
+    }
+
     actualizarCarrito();
+}
+
+// ==========================================
+// ESTADO DE PROMOCIONES
+// ==========================================
+
+async function cargarEstadoPromociones() {
+    try {
+        const respuesta = await fetch('/api/promociones/estado');
+
+        if (!respuesta.ok) {
+            throw new Error('No se pudo consultar la promoción');
+        }
+
+        const estado = await respuesta.json();
+
+        promocionMartesActiva =
+            estado.promocion_martes_activa === true;
+
+        actualizarCarrito();
+    } catch (error) {
+        console.error('Error al consultar promociones:', error);
+        promocionMartesActiva = false;
+        actualizarCarrito();
+    }
 }
 
 // ==========================================
@@ -370,10 +578,10 @@ function calcularDescuentoCombo() {
     const bebidas = [];
     const postres = [];
 
-    // Expandir las cantidades para considerar cada unidad.
     carrito.forEach(item => {
-        const categoria =
-            String(item.producto.categoria || '').toLowerCase();
+        const categoria = String(
+            item.producto.categoria || ''
+        ).trim().toLowerCase();
 
         const precioCentavos = Math.round(
             Number(item.producto.precio) * 100
@@ -390,7 +598,7 @@ function calcularDescuentoCombo() {
         }
     });
 
-    // Ordenar de mayor a menor para evaluar las parejas más caras.
+    // Emparejar las bebidas y los postres más costosos.
     bebidas.sort((a, b) => b - a);
     postres.sort((a, b) => b - a);
 
@@ -404,8 +612,6 @@ function calcularDescuentoCombo() {
     for (let i = 0; i < cantidadCombos; i++) {
         const precioNormalCombo = bebidas[i] + postres[i];
 
-        // Si el precio normal es menor o igual a $12.000,
-        // no se aplica descuento a esa pareja.
         if (precioNormalCombo > PRECIO_COMBO_CENTAVOS) {
             descuentoCentavos +=
                 precioNormalCombo - PRECIO_COMBO_CENTAVOS;
@@ -423,6 +629,7 @@ function calcularTotales() {
     let subtotalCentavos = 0;
     let incluyeGalleta = false;
     let incluyeOtroProducto = false;
+    const bebidas = [];
 
     carrito.forEach(item => {
         const precioCentavos = Math.round(
@@ -431,28 +638,30 @@ function calcularTotales() {
 
         subtotalCentavos += precioCentavos * item.cantidad;
 
-        const categoria =
-            String(item.producto.categoria || '').toLowerCase();
+        const categoria = String(
+            item.producto.categoria || ''
+        ).trim().toLowerCase();
 
         if (categoria === 'galletas') {
             incluyeGalleta = true;
         } else {
             incluyeOtroProducto = true;
         }
+
+        if (categoria === 'bebidas') {
+            for (let i = 0; i < item.cantidad; i++) {
+                bebidas.push(precioCentavos);
+            }
+        }
     });
 
-    // Primero se calcula el descuento de combos.
     const descuentoComboCentavos = calcularDescuentoCombo();
 
-    // Promoción de galletas: el subtotal debe superar $30.000,
-    // debe haber una galleta y también otro tipo de producto.
     const aplicaDescuentoGalleta =
         subtotalCentavos > 3000000 &&
         incluyeGalleta &&
         incluyeOtroProducto;
 
-    // El descuento de galletas se calcula sobre el subtotal
-    // después de descontar los combos.
     const baseGalletaCentavos = Math.max(
         0,
         subtotalCentavos - descuentoComboCentavos
@@ -462,8 +671,24 @@ function calcularTotales() {
         ? Math.round(baseGalletaCentavos * 0.15)
         : 0;
 
+    // Mostrar una estimación de la promoción del martes.
+    // El backend debe volver a calcularla al registrar la venta.
+    let descuentoMartesCentavos = 0;
+
+    if (promocionMartesActiva) {
+        bebidas.sort((a, b) => a - b);
+
+        for (let i = 1; i < bebidas.length; i += 2) {
+            descuentoMartesCentavos += Math.round(
+                bebidas[i] * 0.50
+            );
+        }
+    }
+
     const descuentoTotalCentavos =
-        descuentoComboCentavos + descuentoGalletaCentavos;
+        descuentoComboCentavos +
+        descuentoGalletaCentavos +
+        descuentoMartesCentavos;
 
     const totalCentavos = Math.max(
         0,
@@ -474,6 +699,7 @@ function calcularTotales() {
         subtotalCentavos,
         descuentoComboCentavos,
         descuentoGalletaCentavos,
+        descuentoMartesCentavos,
         descuentoTotalCentavos,
         totalCentavos
     };
@@ -549,20 +775,28 @@ function actualizarCarrito() {
     subtotalCarrito.textContent =
         formatoPrecio.format(totales.subtotalCentavos / 100);
 
-    // Mostrar todos los descuentos en una sola línea.
-    // Así no necesitamos modificar el HTML.
     const descuentosTexto = [
-        `Combo: ${formatoPrecio.format(totales.descuentoComboCentavos / 100)}`,
-        `Promoción de galletas (15%): ${formatoPrecio.format(totales.descuentoGalletaCentavos / 100)}`
+        `Combo: ${formatoPrecio.format(
+            totales.descuentoComboCentavos / 100
+        )}`,
+        `Promoción de galletas (15%): ${formatoPrecio.format(
+            totales.descuentoGalletaCentavos / 100
+        )}`,
+        `Martes (50% segunda bebida): ${formatoPrecio.format(
+            totales.descuentoMartesCentavos / 100
+        )}`
     ].join(' | ');
 
     descuentoCarrito.textContent =
-        `${formatoPrecio.format(totales.descuentoTotalCentavos / 100)} (${descuentosTexto})`;
+        `${formatoPrecio.format(
+            totales.descuentoTotalCentavos / 100
+        )} (${descuentosTexto})`;
 
     totalCarrito.textContent =
         formatoPrecio.format(totales.totalCentavos / 100);
 
     actualizarDivisionCuenta();
+    actualizarResumenPago();
 }
 
 // ==========================================
@@ -597,6 +831,10 @@ function configurarRegistroVenta() {
 async function registrarVenta() {
     if (carrito.length === 0 || ventaEnProceso) return;
 
+    if (!fechaInicioPedido) {
+        fechaInicioPedido = obtenerFechaHoraLocal();
+    }
+
     ventaEnProceso = true;
 
     botonRegistrar.disabled = true;
@@ -621,7 +859,8 @@ async function registrarVenta() {
             },
             body: JSON.stringify({
                 items,
-                cliente_id: clienteId
+                cliente_id: clienteId,
+                fecha_inicio_pedido: fechaInicioPedido
             })
         });
 
@@ -661,12 +900,17 @@ async function registrarVenta() {
                 `Café beneficiado: ${venta.cafe_beneficiado}. `;
         }
 
-        mensaje += `Total: ${formatoPrecio.format(Number(venta.total))}`;
+        mensaje +=
+            `Total: ${formatoPrecio.format(Number(venta.total))}`;
 
         mostrarEstadoVenta(mensaje);
 
         carrito = [];
+        fechaInicioPedido = null;
+
         actualizarCarrito();
+        cargarProductos();
+        cargarCaja();
 
     } catch (error) {
         console.error('Error registrando la venta:', error);
@@ -774,7 +1018,6 @@ function configurarClientes() {
 // REGISTRAR CLIENTE
 // ==========================================
 
-
 async function registrarCliente(evento) {
     evento.preventDefault();
 
@@ -786,8 +1029,8 @@ async function registrarCliente(evento) {
     const campoEsEmpleado =
         document.getElementById('es-empleado');
 
-    const fechaNacimiento = campoFechaNacimiento.value || null;
-    const esEmpleado = campoEsEmpleado.checked;
+    const fechaNacimiento = campoFechaNacimiento?.value || null;
+    const esEmpleado = campoEsEmpleado?.checked || false;
 
     if (!nombre || nombre.length > 150) {
         mostrarEstadoCliente(
@@ -796,8 +1039,10 @@ async function registrarCliente(evento) {
         return;
     }
 
-    if (fechaNacimiento && fechaNacimiento >
-        new Date().toISOString().slice(0, 10)) {
+    if (
+        fechaNacimiento &&
+        fechaNacimiento > obtenerFechaHoraLocal().slice(0, 10)
+    ) {
         mostrarEstadoCliente(
             'La fecha de nacimiento no puede ser futura.'
         );
@@ -807,6 +1052,8 @@ async function registrarCliente(evento) {
     const boton = formularioCliente.querySelector(
         'button[type="submit"]'
     );
+
+    if (!boton) return;
 
     boton.disabled = true;
     boton.textContent = 'Registrando...';
@@ -864,11 +1111,9 @@ function mostrarEstadoCliente(mensaje) {
     }
 }
 
-
-
-/* ==========================================
-   DIVIDIR LA CUENTA EN PESOS COLOMBIANOS
-========================================== */
+// ==========================================
+// DIVIDIR LA CUENTA
+// ==========================================
 
 function configurarDivisionCuenta() {
     if (!numeroPersonas || !resultadoDivision) {
@@ -901,12 +1146,10 @@ function actualizarDivisionCuenta() {
 
     const totales = calcularTotales();
 
-    // Convertir el total a pesos enteros.
     const totalPesos = Math.round(
         totales.totalCentavos / 100
     );
 
-    // Calcular cuánto paga cada persona.
     const valorBase = Math.floor(totalPesos / personas);
     const sobrante = totalPesos % personas;
 
@@ -922,7 +1165,6 @@ function actualizarDivisionCuenta() {
     let totalRepartido = 0;
 
     for (let i = 0; i < personas; i++) {
-        // Distribuir los pesos sobrantes entre las primeras personas.
         const valorPersona =
             valorBase + (i < sobrante ? 1 : 0);
 
@@ -947,3 +1189,212 @@ function actualizarDivisionCuenta() {
         comprobacion
     );
 }
+
+// ==========================================
+// AUDITORÍA DE FACTURAS ANULADAS
+// ==========================================
+
+async function cargarAuditoriaAnulaciones() {
+    const boton = document.getElementById('btn-cargar-auditoria');
+    const estado = document.getElementById('estado-auditoria');
+    const cuerpo = document.getElementById('cuerpo-auditoria');
+
+    if (!boton || !estado || !cuerpo) return;
+
+    boton.disabled = true;
+    estado.textContent = 'Consultando auditoría...';
+
+    try {
+        const respuesta = await fetch('/api/alertas/anulaciones');
+
+        if (!respuesta.ok) {
+            throw new Error('No se pudo consultar la auditoría.');
+        }
+
+        const registros = await respuesta.json();
+        cuerpo.replaceChildren();
+
+        if (registros.length === 0) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+
+            celda.colSpan = 6;
+            celda.textContent = 'No hay anulaciones registradas.';
+
+            fila.appendChild(celda);
+            cuerpo.appendChild(fila);
+        } else {
+            for (const registro of registros) {
+                const fila = document.createElement('tr');
+
+                const alertas = String(registro.alerta_tipo || '');
+                let descripcionAlerta = 'Sin alerta';
+
+                if (alertas.includes('multiples_anulaciones')) {
+                    descripcionAlerta =
+                        'Múltiples anulaciones en una hora';
+                }
+
+                if (alertas.includes('factura_pagada_en_efectivo')) {
+                    descripcionAlerta =
+                        descripcionAlerta === 'Sin alerta'
+                            ? 'Factura pagada en efectivo'
+                            : `${descripcionAlerta}; pago en efectivo`;
+                }
+
+                const valores = [
+                    registro.venta_id,
+                    registro.empleado_referencia,
+                    new Date(registro.fecha_anulacion).toLocaleString('es-CO'),
+                    registro.motivo,
+                    `$ ${Number(registro.pago_efectivo || 0).toLocaleString('es-CO')}`,
+                    descripcionAlerta
+                ];
+
+                for (const valor of valores) {
+                    const celda = document.createElement('td');
+                    celda.textContent = String(valor);
+                    fila.appendChild(celda);
+                }
+
+                cuerpo.appendChild(fila);
+            }
+        }
+
+        estado.textContent =
+            `Consulta completada. Registros encontrados: ${registros.length}.`;
+
+    } catch (error) {
+        estado.textContent =
+            error.message || 'Ocurrió un error al consultar la auditoría.';
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+document
+    .getElementById('btn-cargar-auditoria')
+    ?.addEventListener('click', cargarAuditoriaAnulaciones);
+
+// ==========================================
+// REQUISITO 11: INTERFAZ DE MESAS
+// ==========================================
+
+async function cargarMesas() {
+    const contenedor = document.getElementById('lista-mesas');
+
+    if (!contenedor) return;
+
+    contenedor.textContent = 'Consultando disponibilidad...';
+
+    try {
+        const respuesta = await fetch('/api/mesas');
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(
+                datos.mensaje || 'No se pudieron consultar las mesas.'
+            );
+        }
+
+        contenedor.replaceChildren();
+
+        datos.mesas.forEach(mesa => {
+            const tarjeta = document.createElement('article');
+            tarjeta.className = `tarjeta-mesa mesa-${mesa.estado}`;
+
+            const titulo = document.createElement('h3');
+            titulo.textContent = mesa.nombre;
+
+            const capacidad = document.createElement('p');
+            capacidad.textContent =
+                `Capacidad: ${mesa.capacidad} personas`;
+
+            const estado = document.createElement('p');
+            estado.textContent =
+                mesa.estado === 'libre' ? 'Disponible' : 'Ocupada';
+
+            tarjeta.append(titulo, capacidad, estado);
+            contenedor.appendChild(tarjeta);
+        });
+    } catch (error) {
+        contenedor.textContent = error.message;
+    }
+}
+
+async function recomendarMesas() {
+    const entrada = document.getElementById('personas-mesas');
+    const resultado = document.getElementById('resultado-mesas');
+
+    if (!entrada || !resultado) return;
+
+    const personas = Number(entrada.value);
+
+    if (!Number.isInteger(personas) || personas < 1 || personas > 100) {
+        resultado.textContent = 'Ingresa entre 1 y 100 personas.';
+        return;
+    }
+
+    resultado.textContent = 'Buscando la mejor distribución...';
+
+    try {
+        const respuesta = await fetch('/api/mesas/recomendar', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ personas })
+        });
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+            throw new Error(
+                datos.mensaje || 'No se pudo recomendar una mesa.'
+            );
+        }
+
+        resultado.replaceChildren();
+
+        const mensaje = document.createElement('p');
+        mensaje.textContent = datos.mensaje;
+        resultado.appendChild(mensaje);
+
+        if (datos.disponible && datos.recomendacion) {
+            const detalle = document.createElement('p');
+
+            detalle.textContent =
+                `Mesas: ${datos.recomendacion.mesas.join(' + ')}. ` +
+                `Capacidad: ${datos.recomendacion.capacidad} personas. ` +
+                `Puestos sobrantes: ${datos.recomendacion.puestos_sobrantes}.`;
+
+            resultado.appendChild(detalle);
+
+            if (datos.alternativas?.length) {
+                const titulo = document.createElement('h4');
+                titulo.textContent = 'Otras opciones';
+                resultado.appendChild(titulo);
+
+                datos.alternativas.forEach(opcion => {
+                    const alternativa = document.createElement('p');
+
+                    alternativa.textContent =
+                        `${opcion.mesas.join(' + ')}: ` +
+                        `${opcion.capacidad} puestos disponibles.`;
+
+                    resultado.appendChild(alternativa);
+                });
+            }
+        }
+    } catch (error) {
+        resultado.textContent = error.message;
+    }
+}
+
+document
+    .getElementById('btn-consultar-mesas')
+    ?.addEventListener('click', cargarMesas);
+
+document
+    .getElementById('btn-recomendar-mesa')
+    ?.addEventListener('click', recomendarMesas);

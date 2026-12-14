@@ -841,3 +841,177 @@ a:focus-visible {
         width: 100%;
     }
 }
+
+/* GESTIÓN DE MESAS */
+.seccion-mesas {
+    padding: 32px 5%;
+}
+
+.lista-mesas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.tarjeta-mesa {
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.tarjeta-mesa h3 {
+    margin-top: 0;
+}
+
+.mesa-libre {
+    border-left: 5px solid #2e8b57;
+}
+
+.mesa-ocupada {
+    border-left: 5px solid #c0392b;
+    opacity: 0.8;
+}
+
+.recomendador-mesas {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 10px;
+    background: #f5f0e8;
+}
+
+.recomendador-mesas input {
+    display: block;
+    width: 100%;
+    max-width: 200px;
+    padding: 10px;
+    margin: 10px 0;
+}
+
+#resultado-mesas {
+    margin-top: 16px;
+}
+
+/* ==========================================
+   AUDITORÍA DE FACTURAS
+========================================== */
+
+.seccion-auditoria {
+    max-width: 1400px;
+    margin: 40px auto;
+    padding: 35px 5%;
+    color: #38271f;
+    background: #faf7f2;
+    border-top: 1px solid #eadfd3;
+}
+
+.seccion-auditoria h2 {
+    margin: 0 0 12px;
+    color: #4b2e20;
+    font-size: 1.8rem;
+}
+
+.seccion-auditoria > p {
+    margin-bottom: 22px;
+    color: #75665d;
+    line-height: 1.6;
+}
+
+.seccion-auditoria button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #6f4632;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.seccion-auditoria button:hover {
+    background: #4b2e20;
+    transform: translateY(-1px);
+}
+
+.seccion-auditoria button:focus-visible {
+    outline: 3px solid #c49a6c;
+    outline-offset: 3px;
+}
+
+/* Contenedor de la tabla */
+
+.seccion-auditoria .tabla-auditoria-contenedor {
+    width: 100%;
+    margin-top: 24px;
+    overflow-x: auto;
+    border: 1px solid #e7ddd3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(56, 39, 31, 0.07);
+}
+
+.seccion-auditoria table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.seccion-auditoria thead {
+    background: #4b2e20;
+    color: #fff;
+}
+
+.seccion-auditoria th {
+    padding: 15px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.seccion-auditoria td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #eee5dc;
+    color: #5e4b3f;
+    font-size: 0.92rem;
+    vertical-align: middle;
+}
+
+.seccion-auditoria tbody tr:nth-child(even) {
+    background: #faf7f2;
+}
+
+.seccion-auditoria tbody tr:hover {
+    background: #f2e8dc;
+}
+
+.seccion-auditoria tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Mensajes cuando todavía no hay registros */
+
+.seccion-auditoria td[colspan] {
+    padding: 24px;
+    text-align: center;
+    color: #75665d;
+}
+
+/* Adaptación para celulares */
+
+@media (max-width: 700px) {
+    .seccion-auditoria {
+        margin: 25px auto;
+        padding: 28px 5%;
+    }
+
+    .seccion-auditoria h2 {
+        font-size: 1.5rem;
+    }
+
+    .seccion-auditoria th,
+    .seccion-auditoria td {
+        padding: 11px 12px;
+        font-size: 0.85rem;
+    }
+}
