@@ -170,7 +170,100 @@ app.get('/api/promociones/estado', async (req, res) => {
 });
 
  // ==========================================
- // CONSULTAR EFECTIVO DISPONIBLE EN CAJA
+
+// ==========================================
+// REQUISITO 13: RANKING SEMANAL POR INGRESOS
+// ==========================================
+app.get('/api/ranking-semanal', async (req, res) => {
+    try {
+        // Semana anterior completa: lunes a domingo.
+        const hoy = new Date();
+        const lunesActual = new Date(
+            hoy.getFullYear(),
+            hoy.getMonth(),
+            hoy.getDate()
+        );
+
+        const diasDesdeLunes = (lunesActual.getDay() + 6) % 7;
+        lunesActual.setDate(lunesActual.getDate() - diasDesdeLunes);
+
+        const lunesAnterior = new Date(lunesActual);
+        lunesAnterior.setDate(lunesAnterior.getDate() - 7);
+
+        const fechaSQL = fecha => {
+            const anio = fecha.getFullYear();
+            const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+            const dia = String(fecha.getDate()).padStart(2, '0');
+            return `${anio}-${mes}-${dia} 00:00:00`;
+        };
+
+        const inicio = fechaSQL(lunesAnterior);
+        const fin = fechaSQL(lunesActual);
+
+        const [productos] = await db.execute(`
+            WITH ingresos_producto AS (
+                SELECT
+                    dv.producto_id,
+                    dv.nombre_producto,
+                    SUM(dv.subtotal) AS dinero_generado
+                FROM detalle_ventas dv
+                INNER JOIN ventas v
+                    ON v.id = dv.venta_id
+                WHERE COALESCE(
+                    v.fecha_inicio_pedido,
+                    v.fecha_venta
+                ) >= ?
+                  AND COALESCE(
+                    v.fecha_inicio_pedido,
+                    v.fecha_venta
+                ) < ?
+                  AND v.estado_factura = 'vigente'
+                GROUP BY
+                    dv.producto_id,
+                    dv.nombre_producto
+            ),
+            productos_con_puesto AS (
+                SELECT
+                    producto_id,
+                    nombre_producto,
+                    dinero_generado,
+                    RANK() OVER (
+                        ORDER BY dinero_generado DESC
+                    ) AS puesto
+                FROM ingresos_producto
+            )
+            SELECT
+                producto_id,
+                nombre_producto,
+                dinero_generado,
+                puesto
+            FROM productos_con_puesto
+            WHERE puesto <= 3
+            ORDER BY puesto, nombre_producto
+        `, [inicio, fin]);
+
+        const domingoAnterior = new Date(lunesActual);
+        domingoAnterior.setDate(domingoAnterior.getDate() - 1);
+
+        const fechaCorta = fecha =>
+            `${String(fecha.getDate()).padStart(2, '0')}/` +
+            `${String(fecha.getMonth() + 1).padStart(2, '0')}/` +
+            fecha.getFullYear();
+
+        res.json({
+            desde: fechaCorta(lunesAnterior),
+            hasta: fechaCorta(domingoAnterior),
+            productos
+        });
+    } catch (error) {
+        console.error('Error consultando ranking semanal:', error.message);
+        res.status(500).json({
+            error: 'No se pudo consultar el ranking semanal.'
+        });
+    }
+});
+
+// CONSULTAR EFECTIVO DISPONIBLE EN CAJA
  // ==========================================
 app.get('/api/caja', async (req, res) => {
     try {

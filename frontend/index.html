@@ -357,6 +357,43 @@
         <!-- ==========================================
      AUDITORÍA DE FACTURAS ANULADAS
 ========================================== -->
+
+<!-- ==========================================
+     REQUISITO 13: RANKING SEMANAL
+========================================== -->
+<section id="seccion-ranking" class="seccion">
+    <h2>Ranking semanal de productos</h2>
+    <p>
+        Los productos que más ingresos generaron durante la semana anterior.
+        Si hay empate en el tercer puesto, aparecen todos los empatados.
+    </p>
+
+    <button type="button" id="btn-cargar-ranking">
+        Consultar ranking semanal
+    </button>
+
+    <p id="estado-ranking" role="status" aria-live="polite"></p>
+
+    <div class="tabla-auditoria-contenedor">
+        <table id="tabla-ranking">
+            <thead>
+                <tr>
+                    <th>Puesto</th>
+                    <th>Producto</th>
+                    <th>Dinero generado</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-ranking">
+                <tr>
+                    <td colspan="3">
+                        Pulsa «Consultar ranking semanal» para ver los resultados.
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <section id="seccion-auditoria" class="seccion-auditoria">
     <h2>Auditoría de facturas</h2>
     <p>

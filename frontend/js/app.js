@@ -1226,6 +1226,75 @@ function actualizarDivisionCuenta() {
 }
 
 // ==========================================
+
+// ==========================================
+// REQUISITO 13: RANKING SEMANAL
+// ==========================================
+async function cargarRankingSemanal() {
+    const boton = document.getElementById('btn-cargar-ranking');
+    const estado = document.getElementById('estado-ranking');
+    const cuerpo = document.getElementById('cuerpo-ranking');
+
+    if (!boton || !estado || !cuerpo) return;
+
+    boton.disabled = true;
+    estado.textContent = 'Calculando los ingresos de la semana anterior...';
+
+    try {
+        const respuesta = await fetch('/api/ranking-semanal');
+
+        if (!respuesta.ok) {
+            throw new Error('No se pudo consultar el ranking semanal.');
+        }
+
+        const datos = await respuesta.json();
+        const productos = datos.productos || [];
+
+        cuerpo.replaceChildren();
+
+        if (productos.length === 0) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 3;
+            celda.textContent =
+                'No hay ventas vigentes registradas en esa semana.';
+            fila.appendChild(celda);
+            cuerpo.appendChild(fila);
+        } else {
+            for (const producto of productos) {
+                const fila = document.createElement('tr');
+
+                const puesto = document.createElement('td');
+                puesto.textContent = String(producto.puesto);
+
+                const nombre = document.createElement('td');
+                nombre.textContent = String(producto.nombre_producto);
+
+                const dinero = document.createElement('td');
+                dinero.textContent = formatoPrecio.format(
+                    Number(producto.dinero_generado || 0)
+                );
+
+                fila.append(puesto, nombre, dinero);
+                cuerpo.appendChild(fila);
+            }
+        }
+
+        estado.textContent =
+            `Semana consultada: ${datos.desde} al ${datos.hasta}. ` +
+            `Productos mostrados: ${productos.length}.`;
+    } catch (error) {
+        estado.textContent =
+            error.message || 'Ocurrió un error al consultar el ranking.';
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+document
+    .getElementById('btn-cargar-ranking')
+    ?.addEventListener('click', cargarRankingSemanal);
+
 // AUDITORÍA DE FACTURAS ANULADAS
 // ==========================================
 
