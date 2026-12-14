@@ -98,6 +98,41 @@ function obtenerFechaHoraLocal() {
 }
 
 // ==========================================
+// REQUISITO 12: PRECIO SEGUN FECHA DEL PEDIDO
+// ==========================================
+
+function obtenerPrecioSegunFechaPedido(producto) {
+    const fechaTexto = fechaInicioPedido || obtenerFechaHoraLocal();
+    const partes = fechaTexto.split(' ');
+    const [anio, mes, dia] = partes[0].split('-').map(Number);
+    const [hora, minuto, segundo] = partes[1].split(':').map(Number);
+
+    const fecha = new Date(anio, mes - 1, dia);
+    const diaSemana = fecha.getDay();
+    const horaEnSegundos = hora * 3600 + minuto * 60 + segundo;
+
+    let precioCentavos = Math.round(Number(producto.precio) * 100);
+
+    // Diciembre: aumento del 5 %.
+    if (mes === 12) {
+        precioCentavos = Math.round(precioCentavos * 1.05);
+    }
+
+    // Lunes a viernes, de 6:00 a. m. a antes de las 12:00 p. m.
+    const esMananaEntreSemana =
+        diaSemana >= 1 &&
+        diaSemana <= 5 &&
+        horaEnSegundos >= 21600 &&
+        horaEnSegundos < 43200;
+
+    if (esMananaEntreSemana) {
+        precioCentavos = Math.round(precioCentavos * 0.90);
+    }
+
+    return precioCentavos / 100;
+}
+
+// ==========================================
 // INICIAR APLICACION
 // ==========================================
 
@@ -383,7 +418,7 @@ function mostrarProductos() {
         const precio = document.createElement('p');
         precio.classList.add('producto-precio');
         precio.textContent =
-            formatoPrecio.format(Number(producto.precio));
+            formatoPrecio.format(obtenerPrecioSegunFechaPedido(producto));
 
         const botonAgregar = document.createElement('button');
         botonAgregar.type = 'button';
@@ -584,7 +619,7 @@ function calcularDescuentoCombo() {
         ).trim().toLowerCase();
 
         const precioCentavos = Math.round(
-            Number(item.producto.precio) * 100
+            obtenerPrecioSegunFechaPedido(item.producto) * 100
         );
 
         for (let i = 0; i < item.cantidad; i++) {
@@ -633,7 +668,7 @@ function calcularTotales() {
 
     carrito.forEach(item => {
         const precioCentavos = Math.round(
-            Number(item.producto.precio) * 100
+            obtenerPrecioSegunFechaPedido(item.producto) * 100
         );
 
         subtotalCentavos += precioCentavos * item.cantidad;
@@ -730,7 +765,7 @@ function actualizarCarrito() {
 
         const precio = document.createElement('span');
         precio.textContent =
-            `${formatoPrecio.format(Number(item.producto.precio))} por unidad`;
+            `${formatoPrecio.format(obtenerPrecioSegunFechaPedido(item.producto))} por unidad`;
 
         informacion.append(nombre, precio);
 
